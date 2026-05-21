@@ -241,10 +241,12 @@ if timeout_seconds <= 0:
 prompt = input_path.read_text(encoding="utf-8")
 cmd_parts = [
     agy_cmd,
-    "--print",
+    "--add-dir",
+    str(pathlib.Path.cwd().resolve()),
     "--dangerously-skip-permissions",
     "--print-timeout",
     f"{int(timeout_seconds)}s",
+    "--print",
     prompt,
 ]
 try:
