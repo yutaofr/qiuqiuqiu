@@ -4,6 +4,11 @@
 
 Use `launchd` on macOS to schedule the weekly digest after Friday market close. The repository ships a template only. Operators must fill in absolute paths before installation.
 
+## Prerequisites
+
+- `agy` (Antigravity CLI) must be installed and available in PATH. The default location is `~/.local/bin/agy`.
+- The launchd plist template adds `/opt/homebrew/bin` and `/usr/local/bin` to PATH, but `~/.local/bin` may need to be added if agy is installed there.
+
 ## Template
 
 - [launchd/com.qiuqiuqiu.weekly.plist.template](/Users/weizhang/w/cycle-monitor-workspace/qiuqiuqiu/launchd/com.qiuqiuqiu.weekly.plist.template)
@@ -31,4 +36,3 @@ The template writes stdout and stderr to:
 ## Removal
 
 Unload the agent with `launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/com.qiuqiuqiu.weekly.plist` and then remove the plist file if you no longer want the schedule.
-
