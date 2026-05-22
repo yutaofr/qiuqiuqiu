@@ -1,8 +1,15 @@
-"""FRED macro nowcast adapter — Initial Jobless Claims (ICSA) + PMI proxy.
+"""FRED macro nowcast adapter — Initial Jobless Claims (ICSA) + Industrial Production.
 
 Uses FRED realtime API with realtime_end=week_end to enforce point-in-time
 vintage fetching. Without realtime_end, FRED returns revised values that
 weren't available at week_end — a look-ahead violation.
+
+Series fetched:
+  ICSA   — Initial Jobless Claims (weekly, high-freq macro health proxy → h_t)
+  INDPRO — Industrial Production: Total Index (monthly, manufacturing momentum → s_t)
+
+Note: the ISM Manufacturing PMI is proprietary and not available on FRED.
+INDPRO is the standard FRED proxy for manufacturing/industrial momentum.
 
 Requires FRED_API_KEY environment variable (load from .env in production).
 """
@@ -18,9 +25,10 @@ from src.briefing.schema import BriefingItem, BriefingSource
 
 _FRED_BASE = "https://api.stlouisfed.org/fred/series/observations"
 
-# PMI proxy via ISM Manufacturing PMI available on FRED (series: MANEMP is employment;
-# use NAPMPI for ISM PMI or AMTMNO for another proxy — fallback to MFGPROD if absent).
-_PMI_SERIES = "NAPMPI"
+# Industrial Production Index — standard FRED proxy for manufacturing/macro momentum.
+# ISM Manufacturing PMI is proprietary (not on FRED); INDPRO is the closest public
+# equivalent with monthly frequency and realtime vintage support.
+_INDPRO_SERIES = "INDPRO"
 
 
 def _fetch_series(series_id: str, week_end: date, api_key: str) -> list[dict]:
@@ -75,23 +83,23 @@ def fetch_fred_macro(*, week_end: date) -> BriefingSource:
     if not icsa_ok:
         return BriefingSource(status="unavailable", items=[])
 
-    # --- PMI (degraded-ok if absent) ---
-    pmi_ok = False
+    # --- INDPRO (Industrial Production Index — degraded-ok if absent) ---
+    indpro_ok = False
     try:
-        obs = _fetch_series(_PMI_SERIES, week_end, api_key)
+        obs = _fetch_series(_INDPRO_SERIES, week_end, api_key)
         last = _latest_valid_obs(obs, week_end)
         if last:
             items.append(BriefingItem(
-                name="pmi_manufacturing",
+                name="indpro_index",
                 value=float(last["value"]),
                 as_of=date.fromisoformat(last["date"]),
-                source_url=f"https://fred.stlouisfed.org/series/{_PMI_SERIES}",
+                source_url=f"https://fred.stlouisfed.org/series/{_INDPRO_SERIES}",
                 confidence="medium",
                 engine_corresponds_to="s_t",
             ))
-            pmi_ok = True
+            indpro_ok = True
     except Exception as exc:
-        print(f"[fred_macro] PMI failed: {exc}", file=sys.stderr)
+        print(f"[fred_macro] INDPRO failed: {exc}", file=sys.stderr)
 
-    status = "ok" if pmi_ok else "degraded"
+    status = "ok" if indpro_ok else "degraded"
     return BriefingSource(status=status, items=items)
