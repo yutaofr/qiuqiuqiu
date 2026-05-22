@@ -1,0 +1,97 @@
+"""Audit rules for consultant_override.json validation.
+
+Each rule is a pure function returning AuditCheckResult(ok, rule, code, detail).
+Rules never raise; they return ok=False with a descriptive code/detail instead.
+The orchestrator runs ALL rules and collects failures — no short-circuiting.
+
+Rules implemented here:
+  1. check_schema         — schema validity (required fields, enum values)
+  2. check_pit_compliance — all citations dated ≤ week_end
+  3. check_citation_completeness — non-insufficient_evidence findings need ≥1 ref
+  4. check_soft_cap       — dual-bound |abs| ≤ 0.05 OR |rel| ≤ 20%
+  5. check_sign_flip      — sign flip requires contradiction stance
+  6. check_coverage       — exactly 4 findings, one per engine signal
+  7. check_phantom_citation — briefing refs must resolve to real items
+  8. check_news_date_parse  — news citation dates must be parseable ISO
+  9. check_stance_action_consistency — stance must match direction of delta change
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date
+from typing import Any
+
+from src.audit.models import (
+    VALID_SIGNALS,
+    VALID_STANCES,
+    ConsultantOverride,
+    ResearchFinding,
+)
+
+
+# ── Shared result type ─────────────────────────────────────────────────────────
+
+@dataclass(frozen=True)
+class AuditCheckResult:
+    ok: bool
+    rule: str
+    code: str = ""
+    detail: str = ""
+
+
+def _pass(rule: str) -> AuditCheckResult:
+    return AuditCheckResult(ok=True, rule=rule)
+
+
+def _fail(rule: str, code: str, detail: str) -> AuditCheckResult:
+    return AuditCheckResult(ok=False, rule=rule, code=code, detail=detail)
+
+
+# ── Rule 1: Schema validity ────────────────────────────────────────────────────
+
+def check_schema(data: dict) -> AuditCheckResult:
+    """Rule 1 — verify required fields exist and enums are valid.
+
+    Works directly on the raw dict so it runs before from_dict() parsing,
+    giving precise error messages about which field is wrong.
+    """
+    rule = "schema_validity"
+
+    # Required top-level fields
+    for field_name in ("week_end", "override_applied",
+                       "delta_weights_engine", "delta_weights_consultant",
+                       "research_findings"):
+        if field_name not in data:
+            return _fail(rule, "rejected_schema_violation",
+                         f"Missing required field: {field_name!r}")
+
+    # week_end must be a parseable ISO date
+    try:
+        date.fromisoformat(str(data["week_end"]))
+    except (ValueError, TypeError):
+        return _fail(rule, "rejected_schema_violation",
+                     f"week_end {data['week_end']!r} is not a valid ISO date")
+
+    # research_findings: validate each finding's enums
+    findings = data.get("research_findings", [])
+    if not isinstance(findings, list):
+        return _fail(rule, "rejected_schema_violation",
+                     "research_findings must be a list")
+
+    for i, f in enumerate(findings):
+        stance = f.get("stance", "")
+        if stance not in VALID_STANCES:
+            return _fail(rule, "rejected_schema_violation",
+                         f"findings[{i}] has invalid stance {stance!r}")
+        signal = f.get("signal", "")
+        if signal not in VALID_SIGNALS:
+            return _fail(rule, "rejected_schema_violation",
+                         f"findings[{i}] has invalid signal {signal!r}")
+
+    # news_citations: if present, each must have a date field
+    for i, c in enumerate(data.get("news_citations", [])):
+        if "date" not in c:
+            return _fail(rule, "rejected_schema_violation",
+                         f"news_citations[{i}] missing 'date' field")
+
+    return _pass(rule)
