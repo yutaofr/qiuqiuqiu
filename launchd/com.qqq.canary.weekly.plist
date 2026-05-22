@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.qqq.canary.weekly</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>/ABSOLUTE/PATH/TO/qiuqiuqiu/scripts/run_canary.sh</string>
+  </array>
+
+  <!--
+    TIMEZONE NOTE: launchd StartCalendarInterval uses LOCAL machine time.
+    Target: Saturday 09:00 ET (America/New_York).
+    - During EST (UTC-5):  09:00 ET = 14:00 UTC  → set Hour=9 if machine is in ET
+    - During EDT (UTC-4):  09:00 ET = 13:00 UTC  → same wall-clock, launchd handles DST
+    If your machine is NOT in America/New_York, convert 09:00 ET to your local time:
+      e.g. UTC+2 (CET):  14:00 UTC → 16:00 local → set Hour=16
+    Saturday = Weekday 6 in launchd (0=Sunday … 6=Saturday).
+    This schedule runs after Friday market close (16:00 ET) + overnight processing window.
+    It is independent of the production plist (com.qiuqiuqiu.weekly).
+  -->
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Weekday</key>
+    <integer>6</integer>
+    <key>Hour</key>
+    <integer>9</integer>
+    <key>Minute</key>
+    <integer>0</integer>
+  </dict>
+
+  <!--
+    Environment: set DISCORD_WEBHOOK_URL (or ALERT_WEBHOOK_URL) to receive
+    threshold-breach alerts.  FRED_API_KEY is forwarded automatically if set
+    in the environment at launchd load time.
+  -->
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>DISCORD_WEBHOOK_URL</key>
+    <string>REPLACE_WITH_WEBHOOK_URL_OR_DELETE_THIS_KEY</string>
+  </dict>
+
+  <key>StandardOutPath</key>
+  <string>/ABSOLUTE/PATH/TO/qiuqiuqiu/logs/canary/canary.out.log</string>
+  <key>StandardErrorPath</key>
+  <string>/ABSOLUTE/PATH/TO/qiuqiuqiu/logs/canary/canary.err.log</string>
+
+  <key>RunAtLoad</key>
+  <false/>
+  <key>KeepAlive</key>
+  <false/>
+
+  <!--
+    ThrottleInterval: prevent rapid re-launch if the job exits quickly.
+    300 seconds = 5 minutes minimum between runs.
+  -->
+  <key>ThrottleInterval</key>
+  <integer>300</integer>
+</dict>
+</plist>
