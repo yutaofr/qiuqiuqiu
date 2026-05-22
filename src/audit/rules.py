@@ -220,3 +220,37 @@ def check_soft_cap(override: ConsultantOverride) -> AuditCheckResult:
                  f"Signals {violations} exceed abs≤{_ABS_CAP} AND rel≤{_REL_CAP*100:.0f}% cap; "
                  f"requires contradiction stance + structured justification "
                  f"(has_contradiction={has_contradiction}, has_justification={has_justification})")
+
+
+# ── Rule 5: Sign-flip ──────────────────────────────────────────────────────────
+
+def _sign(x: float) -> int:
+    if x > 0:
+        return 1
+    if x < 0:
+        return -1
+    return 0
+
+
+def check_sign_flip(override: ConsultantOverride) -> AuditCheckResult:
+    """Rule 5 — a sign flip (engine +, consultant − or vice versa) requires
+    a contradiction stance for that signal. Engine weight of zero has no sign
+    and is never considered a flip.
+    """
+    rule = "sign_flip"
+    stances = {f.signal: f.stance for f in override.research_findings}
+    unjustified: list[str] = []
+
+    for signal in VALID_SIGNALS:
+        engine_val = override.delta_weights_engine.get(signal, 0.0)
+        consultant_val = override.delta_weights_consultant.get(signal, 0.0)
+        if engine_val == 0.0:
+            continue  # no sign to flip
+        if _sign(engine_val) != _sign(consultant_val):
+            if stances.get(signal) != "contradiction":
+                unjustified.append(signal)
+
+    if unjustified:
+        return _fail(rule, "rejected_unjustified_sign_flip",
+                     f"Signals {unjustified} have a sign flip without contradiction stance")
+    return _pass(rule)
