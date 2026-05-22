@@ -13,6 +13,8 @@ import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 
+from src.adapters.gdpnow import fetch_gdpnow
+from src.adapters.fred_macro import fetch_fred_macro
 from src.adapters.market_signals import fetch_market_signals
 from src.briefing.schema import Briefing, BriefingSource
 
@@ -21,6 +23,8 @@ FETCHER_VERSION = "0.1.0"
 # Registry of (key, callable). Later phases append more adapters here.
 _ADAPTERS: list[tuple[str, object]] = [
     ("market_signals", fetch_market_signals),
+    ("gdpnow", fetch_gdpnow),
+    ("fred_macro", fetch_fred_macro),
 ]
 
 
