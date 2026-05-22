@@ -254,3 +254,98 @@ def check_sign_flip(override: ConsultantOverride) -> AuditCheckResult:
         return _fail(rule, "rejected_unjustified_sign_flip",
                      f"Signals {unjustified} have a sign flip without contradiction stance")
     return _pass(rule)
+
+
+# ── Rule 6: Stance coverage ────────────────────────────────────────────────────
+
+def check_coverage(override: ConsultantOverride) -> AuditCheckResult:
+    """Rule 6 — research_findings must have exactly one entry per engine signal."""
+    rule = "stance_coverage"
+    seen: dict[str, int] = {}
+    for f in override.research_findings:
+        seen[f.signal] = seen.get(f.signal, 0) + 1
+
+    missing = [s for s in VALID_SIGNALS if seen.get(s, 0) == 0]
+    duplicates = [s for s, n in seen.items() if n > 1]
+    extra = [s for s in seen if s not in VALID_SIGNALS]
+
+    problems = missing + duplicates + extra
+    if problems:
+        return _fail(rule, "rejected_incomplete_coverage",
+                     f"Coverage problems — missing: {missing}, "
+                     f"duplicates: {duplicates}, unknown: {extra}")
+    return _pass(rule)
+
+
+# ── Rule 7: Phantom citation ───────────────────────────────────────────────────
+
+def check_phantom_citation(override: ConsultantOverride, briefing: dict) -> AuditCheckResult:
+    """Rule 7 — every briefing: ref must resolve to an item in briefing.json."""
+    rule = "phantom_citation"
+    for finding in override.research_findings:
+        for ref in finding.evidence_refs:
+            if not ref.startswith("briefing:"):
+                continue  # external URLs are not checked here
+            item = _resolve_briefing_ref(ref, briefing)
+            if item is None:
+                return _fail(rule, "rejected_phantom_citation",
+                             f"Evidence ref {ref!r} in signal {finding.signal!r} "
+                             f"does not resolve to any item in the briefing")
+    return _pass(rule)
+
+
+# ── Rule 8: News citation date parse ──────────────────────────────────────────
+
+def check_news_date_parse(override: ConsultantOverride, week_end: date) -> AuditCheckResult:
+    """Rule 8 — every news citation date must be parseable ISO and ≤ week_end."""
+    rule = "news_date_parse"
+    for citation in override.news_citations:
+        # date is already parsed by NewsCitation.from_dict; just re-check ≤ week_end
+        if citation.date > week_end:
+            return _fail(rule, "rejected_pit_violation",
+                         f"News citation {citation.url!r} dated {citation.date.isoformat()} "
+                         f"is after week_end {week_end.isoformat()}")
+    return _pass(rule)
+
+
+# ── Rule 9: Stance-action consistency ─────────────────────────────────────────
+
+def check_stance_action_consistency(override: ConsultantOverride) -> AuditCheckResult:
+    """Rule 9 — the direction/magnitude of the delta change must match the stated stance.
+
+    corroborated    → consultant must not move opposite to engine (sign must match)
+    tension_softer  → consultant must reduce magnitude (abs(consultant) < abs(engine))
+    tension_stronger→ consultant must increase magnitude (abs(consultant) > abs(engine))
+    contradiction   → no directional constraint (sign flip is already audited by Rule 5)
+    insufficient_evidence → no constraint
+    """
+    rule = "stance_action_consistency"
+    stances = {f.signal: f.stance for f in override.research_findings}
+
+    for signal in VALID_SIGNALS:
+        engine_val = override.delta_weights_engine.get(signal, 0.0)
+        consultant_val = override.delta_weights_consultant.get(signal, 0.0)
+        stance = stances.get(signal, "insufficient_evidence")
+
+        if stance == "corroborated":
+            # Must not move opposite: if engine non-zero, signs must agree
+            if engine_val != 0.0 and _sign(engine_val) != _sign(consultant_val):
+                return _fail(rule, "rejected_stance_action_mismatch",
+                             f"Signal {signal!r}: stance=corroborated but consultant "
+                             f"({consultant_val}) has opposite sign to engine ({engine_val})")
+
+        elif stance == "tension_softer":
+            if abs(consultant_val) > abs(engine_val) + _EPS:
+                return _fail(rule, "rejected_stance_action_mismatch",
+                             f"Signal {signal!r}: stance=tension_softer but consultant "
+                             f"magnitude ({abs(consultant_val):.4f}) > engine ({abs(engine_val):.4f})")
+
+        elif stance == "tension_stronger":
+            if abs(consultant_val) < abs(engine_val) - _EPS:
+                return _fail(rule, "rejected_stance_action_mismatch",
+                             f"Signal {signal!r}: stance=tension_stronger but consultant "
+                             f"magnitude ({abs(consultant_val):.4f}) < engine ({abs(engine_val):.4f})")
+
+        # contradiction / insufficient_evidence → no directional constraint
+
+    return _pass(rule)
