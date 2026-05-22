@@ -58,6 +58,41 @@ mkdir -p "$CANARY_LOG_DIR" "$SMOKE_OUTPUT_DIR" "$(dirname "$CANARY_STATE")"
 cd "$SCRIPT_ROOT"
 export PYTHONPATH="$SCRIPT_ROOT${PYTHONPATH:+:$PYTHONPATH}"
 
+# ── Load .env (pre-existing env vars take priority — standard dotenv convention)
+# Allowed keys: FRED_API_KEY, DISCORD_WEBHOOK_URL, ALERT_WEBHOOK_URL, GDPNOW_URL
+if [[ -f "$SCRIPT_ROOT/.env" ]]; then
+  _env_results="$("$PYTHON_BIN" - "$SCRIPT_ROOT/.env" <<'PY'
+import os, stat, sys
+from pathlib import Path
+ALLOWED = {"FRED_API_KEY", "DISCORD_WEBHOOK_URL", "ALERT_WEBHOOK_URL",
+           "GDPNOW_URL", "GDPNOW_CSV_URL"}
+p = Path(sys.argv[1])
+mode = stat.S_IMODE(os.stat(p).st_mode)
+if mode != 0o600:
+    print(f"[canary] refusing .env: permissions must be 0600, got {oct(mode)}", file=sys.stderr)
+    raise SystemExit(0)
+for line in p.read_text(encoding="utf-8").splitlines():
+    line = line.strip()
+    if not line or line.startswith("#") or "=" not in line:
+        continue
+    key, val = line.split("=", 1)
+    key = key.strip()
+    if key not in ALLOWED:
+        continue
+    print(f"{key}={val.strip().strip(chr(39)+chr(34))}")
+PY
+  2>&1)" || true
+  if [[ -n "$_env_results" ]]; then
+    while IFS= read -r _line; do
+      _key="${_line%%=*}"
+      # Pre-existing vars take priority (dotenv convention)
+      if [[ -z "${!_key+x}" ]]; then
+        export "$_line"
+      fi
+    done <<< "$_env_results"
+  fi
+fi
+
 log() { echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*" | tee -a "$CANARY_LOG"; }
 
 log "=== canary run start ==="
