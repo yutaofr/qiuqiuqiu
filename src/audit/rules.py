@@ -49,6 +49,21 @@ def _fail(rule: str, code: str, detail: str) -> AuditCheckResult:
 
 # ── Rule 1: Schema validity ────────────────────────────────────────────────────
 
+def _resolve_briefing_ref(ref: str, briefing: dict) -> dict | None:
+    """Resolve a 'briefing:category.item_name' ref to its item dict, or None."""
+    if not ref.startswith("briefing:"):
+        return None
+    rest = ref[len("briefing:"):]
+    if "." not in rest:
+        return None
+    category, item_name = rest.split(".", 1)
+    source = briefing.get("sources", {}).get(category, {})
+    for item in source.get("items", []):
+        if item.get("name") == item_name:
+            return item
+    return None
+
+
 def check_schema(data: dict) -> AuditCheckResult:
     """Rule 1 — verify required fields exist and enums are valid.
 
@@ -93,5 +108,40 @@ def check_schema(data: dict) -> AuditCheckResult:
         if "date" not in c:
             return _fail(rule, "rejected_schema_violation",
                          f"news_citations[{i}] missing 'date' field")
+
+    return _pass(rule)
+
+
+# ── Rule 2: PIT compliance ─────────────────────────────────────────────────────
+
+def check_pit_compliance(
+    override: ConsultantOverride,
+    briefing: dict,
+    week_end: date,
+) -> AuditCheckResult:
+    """Rule 2 — all citations and briefing refs must be dated ≤ week_end."""
+    rule = "pit_compliance"
+
+    # Check news citations
+    for citation in override.news_citations:
+        if citation.date > week_end:
+            return _fail(rule, "rejected_pit_violation",
+                         f"News citation dated {citation.date.isoformat()} "
+                         f"is after week_end {week_end.isoformat()}: {citation.url!r}")
+
+    # Check briefing: refs on evidence_refs
+    for finding in override.research_findings:
+        for ref in finding.evidence_refs:
+            item = _resolve_briefing_ref(ref, briefing)
+            if item is None:
+                continue  # unresolved refs handled by Rule 7
+            try:
+                as_of = date.fromisoformat(str(item["as_of"]))
+            except (KeyError, ValueError):
+                continue
+            if as_of > week_end:
+                return _fail(rule, "rejected_pit_violation",
+                             f"Briefing ref {ref!r} has as_of={as_of.isoformat()} "
+                             f"which is after week_end {week_end.isoformat()}")
 
     return _pass(rule)
