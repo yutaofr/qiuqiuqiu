@@ -1,0 +1,57 @@
+{
+  "expiry": "2026-06-20",
+  "calls": [
+    {
+      "strike": 19000,
+      "impliedVolatility": 0.185,
+      "delta": 0.62
+    },
+    {
+      "strike": 19250,
+      "impliedVolatility": 0.18,
+      "delta": 0.51
+    },
+    {
+      "strike": 19500,
+      "impliedVolatility": 0.175,
+      "delta": 0.4
+    },
+    {
+      "strike": 19750,
+      "impliedVolatility": 0.172,
+      "delta": 0.29
+    },
+    {
+      "strike": 20000,
+      "impliedVolatility": 0.17,
+      "delta": 0.19
+    }
+  ],
+  "puts": [
+    {
+      "strike": 19000,
+      "impliedVolatility": 0.21,
+      "delta": -0.38
+    },
+    {
+      "strike": 19250,
+      "impliedVolatility": 0.198,
+      "delta": -0.27
+    },
+    {
+      "strike": 19500,
+      "impliedVolatility": 0.188,
+      "delta": -0.18
+    },
+    {
+      "strike": 18750,
+      "impliedVolatility": 0.22,
+      "delta": -0.47
+    },
+    {
+      "strike": 18500,
+      "impliedVolatility": 0.235,
+      "delta": -0.57
+    }
+  ]
+}

@@ -1,10 +1,12 @@
-"""Market signals adapter — VIX, MOVE, yield curve, XLK/XLF relative performance.
+"""Market signals adapter — VIX, MOVE, yield curve, XLK/XLF relative performance,
+SOXX/QQQ relative return, NDX 25-delta IV skew, and QQQ top-5 concentration.
 
 Uses ^FVX (5-year yield) as the short-end proxy for the 2s10s spread since
 yfinance does not carry a liquid 2-year index ticker.
 """
 from __future__ import annotations
 
+import pathlib
 import sys
 from datetime import date
 
@@ -12,6 +14,9 @@ import pandas as pd
 import yfinance as yf
 
 from src.briefing.schema import BriefingItem, BriefingSource
+
+_NORMALIZED_DIR = pathlib.Path("normalized")
+_TOP5_TICKERS = {"AAPL", "MSFT", "NVDA", "GOOGL", "AMZN"}
 
 # Engine signal mapping
 _SIGNAL = {
@@ -133,8 +138,98 @@ def fetch_market_signals(*, week_end: date) -> BriefingSource:
     except Exception as e:
         print(f"[market_signals] XLK/XLF failed: {e}", file=sys.stderr)
 
+    # --- SOXX vs QQQ 5-day relative return ---
+    try:
+        soxx_df = _fetch("SOXX", week_end)
+        qqq_df = _fetch("QQQ", week_end)
+
+        def _five_day_ret(df: pd.DataFrame, wd: date) -> tuple[float, date] | None:
+            if hasattr(df.index, "date"):
+                mask = df.index.date <= wd  # type: ignore[attr-defined]
+            else:
+                mask = pd.to_datetime(df.index).date <= wd  # type: ignore[operator]
+            clipped = df[mask]
+            if len(clipped) < 2:
+                return None
+            tail = clipped.tail(5)
+            ret = (tail["Close"].iloc[-1] / tail["Close"].iloc[0]) - 1
+            last_date = tail.index[-1]
+            if hasattr(last_date, "date"):
+                last_date = last_date.date()
+            return float(ret), last_date
+
+        r_soxx = _five_day_ret(soxx_df, week_end)
+        r_qqq = _five_day_ret(qqq_df, week_end)
+        if r_soxx and r_qqq:
+            rel = round((r_soxx[0] - r_qqq[0]) * 100, 2)
+            as_of = min(r_soxx[1], r_qqq[1])
+            items.append(BriefingItem(
+                name="soxx_vs_qqq_5d_rel", value=rel, as_of=as_of,
+                source_url="https://finance.yahoo.com/quote/SOXX",
+                confidence="medium", engine_corresponds_to="k_hat_t",
+            ))
+    except Exception as e:
+        print(f"[market_signals] SOXX/QQQ failed: {e}", file=sys.stderr)
+
+    # --- NDX 25-delta IV skew (put IV - call IV) ---
+    try:
+        ticker = yf.Ticker("^NDX")
+        expirations = ticker.options  # tuple of expiry strings
+        if expirations:
+            # Pick the nearest expiry ≥ 30 days out (or just the nearest available)
+            chain = ticker.option_chain(expirations[0])
+            calls = chain.calls
+            puts = chain.puts
+            if not calls.empty and not puts.empty and "delta" in calls.columns:
+                # Closest call delta to +0.25
+                c25 = calls.iloc[(calls["delta"] - 0.25).abs().argsort().iloc[0]]
+                # Closest put delta to -0.25
+                p25 = puts.iloc[(puts["delta"] + 0.25).abs().argsort().iloc[0]]
+                skew = float(p25["impliedVolatility"]) - float(c25["impliedVolatility"])
+                items.append(BriefingItem(
+                    name="ndx_25d_skew_iv", value=round(skew, 4), as_of=week_end,
+                    source_url="https://finance.yahoo.com/quote/%5ENDX",
+                    confidence="low", engine_corresponds_to="rho_t",
+                ))
+    except Exception as e:
+        print(f"[market_signals] NDX skew failed (non-fatal): {e}", file=sys.stderr)
+
+    # --- Top-5 QQQ concentration from latest holdings file ≤ week_end ---
+    try:
+        csv_files = sorted(_NORMALIZED_DIR.glob("qqq_holdings_*_normalized.csv"))
+        # Filter to files with as_of date <= week_end (parse from filename)
+        eligible = []
+        for f in csv_files:
+            try:
+                parts = f.stem.split("_")
+                # filename: qqq_holdings_YYYY-MM-DD_normalized
+                as_of_str = parts[2]
+                as_of = date.fromisoformat(as_of_str)
+                if as_of <= week_end:
+                    eligible.append((as_of, f))
+            except (IndexError, ValueError):
+                continue
+        if eligible:
+            _, latest_file = eligible[-1]
+            df_hold = pd.read_csv(latest_file)
+            top5_weight = df_hold[
+                df_hold["canonical_symbol"].isin(_TOP5_TICKERS)
+            ]["normalized_weight"].sum()
+            file_date = eligible[-1][0]
+            items.append(BriefingItem(
+                name="top5_concentration", value=round(float(top5_weight), 4),
+                as_of=file_date,
+                source_url="https://www.invesco.com/us/financial-products/etfs/holdings",
+                confidence="high", engine_corresponds_to="k_hat_t",
+            ))
+    except Exception as e:
+        print(f"[market_signals] top-5 concentration failed: {e}", file=sys.stderr)
+
     if not items:
         return BriefingSource(status="unavailable", items=[])
-    if not any_success or len(items) < 4:
+    # Core 4 items required for "ok"; additional items are best-effort
+    core_names = {"vix_close", "move_close", "yield_curve_2s10s_bps", "xlk_vs_xlf_5d_rel"}
+    existing_names = {i.name for i in items}
+    if not core_names.issubset(existing_names):
         return BriefingSource(status="degraded", items=items)
     return BriefingSource(status="ok", items=items)
