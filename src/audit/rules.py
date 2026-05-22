@@ -163,3 +163,60 @@ def check_citation_completeness(override: ConsultantOverride) -> AuditCheckResul
                          f"Finding for signal {finding.signal!r} has stance "
                          f"{finding.stance!r} but no evidence_refs")
     return _pass(rule)
+
+
+# ── Rule 4: Dual-bound soft-cap ────────────────────────────────────────────────
+
+_ABS_CAP = 0.05   # 5 percentage points
+_REL_CAP = 0.20   # 20% relative change
+_EPS = 1e-9       # floating-point guard for exact-boundary cases
+
+
+def _within_cap(engine_val: float, consultant_val: float) -> bool:
+    """Return True if the override is within the dual-bound soft cap.
+
+    Uses a small epsilon guard to handle IEEE 754 boundary cases such as
+    0.40 - 0.32 = 0.08000000000000002 rather than exactly 0.08.
+    """
+    abs_diff = abs(consultant_val - engine_val)
+    if abs_diff <= _ABS_CAP + _EPS:
+        return True
+    if engine_val == 0.0:
+        # Relative cap undefined at zero; fall back to absolute only
+        return False
+    rel_diff = abs_diff / abs(engine_val)
+    return rel_diff <= _REL_CAP + _EPS
+
+
+def check_soft_cap(override: ConsultantOverride) -> AuditCheckResult:
+    """Rule 4 — each signal's delta must satisfy abs≤5pp OR rel≤20%.
+
+    If exceeded: requires ≥1 contradiction stance AND a structured
+    override_justification object (not None/string).
+    """
+    rule = "soft_cap"
+    violations: list[str] = []
+
+    for signal in VALID_SIGNALS:
+        engine_val = override.delta_weights_engine.get(signal, 0.0)
+        consultant_val = override.delta_weights_consultant.get(signal, 0.0)
+        if not _within_cap(engine_val, consultant_val):
+            violations.append(signal)
+
+    if not violations:
+        return _pass(rule)
+
+    # Cap exceeded — check escape hatch: contradiction stance + structured justification
+    stances = {f.signal: f.stance for f in override.research_findings}
+    has_contradiction = any(stances.get(sig) == "contradiction" for sig in violations)
+    has_justification = isinstance(override.override_justification, object) and \
+                        override.override_justification is not None and \
+                        hasattr(override.override_justification, "reason")
+
+    if has_contradiction and has_justification:
+        return _pass(rule)
+
+    return _fail(rule, "unbounded_override",
+                 f"Signals {violations} exceed abs≤{_ABS_CAP} AND rel≤{_REL_CAP*100:.0f}% cap; "
+                 f"requires contradiction stance + structured justification "
+                 f"(has_contradiction={has_contradiction}, has_justification={has_justification})")
