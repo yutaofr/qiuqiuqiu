@@ -145,3 +145,21 @@ def check_pit_compliance(
                              f"which is after week_end {week_end.isoformat()}")
 
     return _pass(rule)
+
+
+# ── Rule 3: Citation completeness ─────────────────────────────────────────────
+
+_EXEMPT_STANCES = frozenset(["insufficient_evidence"])
+
+
+def check_citation_completeness(override: ConsultantOverride) -> AuditCheckResult:
+    """Rule 3 — every non-insufficient_evidence finding must have ≥1 evidence_ref."""
+    rule = "citation_completeness"
+    for finding in override.research_findings:
+        if finding.stance in _EXEMPT_STANCES:
+            continue
+        if not finding.evidence_refs:
+            return _fail(rule, "rejected_uncited_claim",
+                         f"Finding for signal {finding.signal!r} has stance "
+                         f"{finding.stance!r} but no evidence_refs")
+    return _pass(rule)
