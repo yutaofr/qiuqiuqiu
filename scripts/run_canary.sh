@@ -130,31 +130,78 @@ ALERTS=$("$PYTHON_BIN" "$SCRIPT_ROOT/scripts/canary_state.py" \
   --week-end "$WEEK_END" \
   --smoke-exit "$SMOKE_EXIT" 2>&1 | tee -a "$CANARY_LOG") || true
 
-# ── Stage 4: send Discord alert if thresholds were breached ───────────────────
+# ── Stage 4: build and send Discord message (always) ─────────────────────────
+# Heartbeat: sent every run so the operator knows the canary is alive.
+# Threshold alerts are appended when thresholds are breached.
 ALERT_LINES=$(echo "$ALERTS" | grep '^ALERT:' || true)
-if [[ -n "$ALERT_LINES" ]]; then
-  log "stage=alert thresholds_breached=true"
-  WEBHOOK_URL="${DISCORD_WEBHOOK_URL:-${ALERT_WEBHOOK_URL:-}}"
-  if [[ -n "$WEBHOOK_URL" ]]; then
-    ALERT_MSG=$(echo "$ALERT_LINES" | sed 's/^ALERT: //')
-    ALERT_BODY="**⚠️ qiuqiuqiu canary alert** (week_end=${WEEK_END}):\n\n${ALERT_MSG}"
-    PAYLOAD="{\"allowed_mentions\":{\"parse\":[]},\"embeds\":[{\"title\":\"Canary Alert\",\"description\":\"${ALERT_BODY}\"}]}"
-    "$PYTHON_BIN" - "$WEBHOOK_URL" "$PAYLOAD" <<'PY' 2>&1 | tee -a "$CANARY_LOG" || true
-import json, sys
+WEBHOOK_URL="${DISCORD_WEBHOOK_URL:-${ALERT_WEBHOOK_URL:-}}"
+
+if [[ -n "$WEBHOOK_URL" ]]; then
+  log "stage=discord"
+  "$PYTHON_BIN" - "$WEBHOOK_URL" "$SMOKE_EXIT" "$WEEK_END" "$ALERT_LINES" \
+      "$SCRIPT_ROOT/.canary/smoke" <<'PY' 2>&1 | tee -a "$CANARY_LOG" || true
+import json, sys, os
+from pathlib import Path
 from urllib import request, error
-url, payload = sys.argv[1], sys.argv[2]
-body = json.dumps(json.loads(payload), ensure_ascii=True, separators=(',', ':')).encode()
-req = request.Request(url, data=body, method='POST',
-                      headers={'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0'})
+
+webhook_url = sys.argv[1]
+smoke_exit  = int(sys.argv[2])
+week_end    = sys.argv[3]
+alert_lines = sys.argv[4].strip()   # may be empty
+smoke_dir   = Path(sys.argv[5])
+
+# ── Read latest briefing summary ──────────────────────────────────────────────
+source_lines = ""
+try:
+    files = sorted(smoke_dir.glob("briefing_*.json"))
+    if files:
+        import json as _json
+        b = _json.loads(files[-1].read_text(encoding="utf-8"))
+        rows = []
+        for key, src in b.get("sources", {}).items():
+            status = src.get("status", "?")
+            n      = len(src.get("items", []))
+            icon   = "✅" if status == "ok" else ("⚠️" if status == "degraded" else "❌")
+            rows.append(f"> {icon} `{key}` — {status} ({n} items)")
+        source_lines = "\n".join(rows)
+except Exception as exc:
+    source_lines = f"> (could not read briefing: {exc})"
+
+# ── Compose embed ──────────────────────────────────────────────────────────────
+if smoke_exit == 0 and not alert_lines:
+    title = "✅ Canary — all sources ok"
+    colour = 0x57F287   # green
+else:
+    title = "❌ Canary — sources unavailable" if smoke_exit != 0 else "⚠️ Canary — alert"
+    colour = 0xED4245 if smoke_exit != 0 else 0xFEE75C   # red / yellow
+
+description = f"**week_end:** {week_end}\n\n{source_lines}"
+if alert_lines:
+    clean = "\n".join(l.replace("ALERT: ", "⚠️ ", 1) for l in alert_lines.splitlines())
+    description += f"\n\n**Threshold alerts:**\n{clean}"
+
+payload = {
+    "allowed_mentions": {"parse": []},
+    "embeds": [{
+        "title": title,
+        "description": description,
+        "color": colour,
+    }],
+}
+
+body = json.dumps(payload, ensure_ascii=True, separators=(",", ":")).encode()
+req = request.Request(
+    webhook_url, data=body, method="POST",
+    headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"},
+)
 try:
     with request.urlopen(req, timeout=10) as r:
-        print(f"[canary] Discord alert sent: status={r.status}")
-except error.URLError as e:
-    print(f"[canary] Discord alert failed: {e}", file=sys.stderr)
+        print(f"[canary] Discord heartbeat sent: status={r.status}")
+except error.URLError as exc:
+    print(f"[canary] Discord send failed: {exc}", file=sys.stderr)
 PY
-  else
-    log "stage=alert webhook_url=unset (set DISCORD_WEBHOOK_URL or ALERT_WEBHOOK_URL to enable)"
-  fi
+else
+  log "stage=discord webhook_url=unset (set DISCORD_WEBHOOK_URL or ALERT_WEBHOOK_URL)"
 fi
 
 log "=== canary run complete smoke_exit=$SMOKE_EXIT ==="
