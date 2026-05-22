@@ -13,9 +13,11 @@ import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 
+from src.adapters.earnings import fetch_earnings_calendar
 from src.adapters.fed_funds import fetch_fed_funds
 from src.adapters.fred_macro import fetch_fred_macro
 from src.adapters.gdpnow import fetch_gdpnow
+from src.adapters.macro_calendar import fetch_macro_calendar
 from src.adapters.market_signals import fetch_market_signals
 from src.briefing.schema import Briefing, BriefingSource
 
@@ -27,6 +29,8 @@ _ADAPTERS: list[tuple[str, object]] = [
     ("gdpnow", fetch_gdpnow),
     ("fred_macro", fetch_fred_macro),
     ("fed_funds", fetch_fed_funds),
+    ("macro_calendar", fetch_macro_calendar),
+    ("earnings", fetch_earnings_calendar),
 ]
 
 

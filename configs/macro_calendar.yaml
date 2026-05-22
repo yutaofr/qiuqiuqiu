@@ -1,0 +1,23 @@
+# Forward catalysts the consultant cares about. PIT-safe by construction.
+# DOMAIN INPUT REQUIRED: Verify qqq_top10_tickers against current Invesco holdings
+# and fill in manual_events with actual FOMC/CPI/NFP dates for the next 12 months.
+look_ahead_weeks: 4
+
+qqq_top10_tickers:
+  [AAPL, MSFT, NVDA, GOOGL, AMZN, META, TSLA, AVGO, COST, NFLX]
+
+events:
+  - {name: "FOMC", recurrence: "fomc_schedule", source: "manual"}
+  - {name: "CPI", recurrence: "monthly_bls", source: "manual"}
+  - {name: "NFP", recurrence: "first_friday", source: "manual"}
+
+# Hand-curated upcoming catalyst dates (YYYY-MM-DD).
+# Add actual dates here before merge to main.
+manual_events:
+  - {name: "FOMC", date: "2026-06-11", description: "FOMC rate decision"}
+  - {name: "FOMC", date: "2026-07-29", description: "FOMC rate decision"}
+  - {name: "FOMC", date: "2026-09-16", description: "FOMC rate decision"}
+  - {name: "CPI",  date: "2026-06-10", description: "CPI release (May data)"}
+  - {name: "CPI",  date: "2026-07-14", description: "CPI release (June data)"}
+  - {name: "NFP",  date: "2026-06-05", description: "NFP (May jobs report)"}
+  - {name: "NFP",  date: "2026-07-02", description: "NFP (June jobs report)"}
