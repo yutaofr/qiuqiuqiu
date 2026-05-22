@@ -27,12 +27,15 @@ set -euo pipefail
 
 SCRIPT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
+# ── Resolve PYTHON_BIN BEFORE PATH fixup so conda/pyenv python wins ──────────
+# The macOS PATH fixup below prepends Homebrew, which may have a bare python3
+# without project dependencies.  Capture the interpreter first, then patch PATH.
+PYTHON_BIN="${PYTHON_BIN:-$(which python3 2>/dev/null || echo python3)}"
+
 # ── macOS PATH fixup (mirrors production orchestration script) ─────────────────
 if [[ "$OSTYPE" == "darwin"* ]]; then
   export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 fi
-
-PYTHON_BIN="${PYTHON_BIN:-python3}"
 CANARY_STATE="${CANARY_STATE_FILE:-$SCRIPT_ROOT/.canary/state.jsonl}"
 CANARY_LOG_DIR="${CANARY_LOG_DIR:-$SCRIPT_ROOT/logs/canary}"
 SMOKE_OUTPUT_DIR="$SCRIPT_ROOT/.canary/smoke"
@@ -48,6 +51,12 @@ while [[ $# -gt 0 ]]; do
 done
 
 mkdir -p "$CANARY_LOG_DIR" "$SMOKE_OUTPUT_DIR" "$(dirname "$CANARY_STATE")"
+
+# ── cd to repo root and set PYTHONPATH so `src.*` imports resolve ─────────────
+# PYTHONPATH prepend ensures this repo's src/ takes precedence over any stale
+# editable-install .pth that may point to a different checkout.
+cd "$SCRIPT_ROOT"
+export PYTHONPATH="$SCRIPT_ROOT${PYTHONPATH:+:$PYTHONPATH}"
 
 log() { echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*" | tee -a "$CANARY_LOG"; }
 
