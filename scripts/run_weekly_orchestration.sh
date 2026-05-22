@@ -10,6 +10,9 @@ if [[ "$OSTYPE" == "darwin"* ]]; then
 fi
 
 PYTHON_BIN="${PYTHON_BIN:-python3}"
+# v1 = current behaviour (no research augmentation)
+# v2 = research-augmented deduction with briefing pack + override audit
+WEEKLY_RESEARCH_MODE="${WEEKLY_RESEARCH_MODE:-v1}"
 WEEK_END=""
 NOW_UTC_OVERRIDE=""
 DRY_RUN=false
@@ -209,7 +212,14 @@ PY
 )"
   if [[ -n "$results" ]]; then
     while IFS= read -r line; do
-      export "$line"
+      key="${line%%=*}"
+      # Respect env vars already set in the calling environment (standard
+      # dotenv convention: pre-existing vars take priority over .env).
+      # This also allows tests to inject AGY_CMD / DISCORD_WEBHOOK_URL without
+      # them being overridden by the developer's .env file.
+      if [[ -z "${!key+x}" ]]; then
+        export "$line"
+      fi
     done <<< "$results"
   fi
 }
@@ -317,7 +327,51 @@ if ! "$PYTHON_BIN" "$SCRIPT_ROOT/scripts/sanitize_weekly_report.py" --input "$RE
 fi
 log "stage=sanitizer path=$SANITIZED_JSON"
 
-"$PYTHON_BIN" - "$SANITIZED_JSON" "$TRIGGER_PATH" "$WEEK_END" <<'PY' >>"$LOG" 2>&1
+# ── E2: Briefing fetch (v2 only) ──────────────────────────────────────────────
+BRIEFING_JSON=""
+if [[ "$WEEKLY_RESEARCH_MODE" == "v2" ]]; then
+  BRIEFING_JSON="$RUN_DIR/briefing.json"
+  if ! "$PYTHON_BIN" "$SCRIPT_ROOT/scripts/fetch_weekly_briefing.py" \
+        --week-end "$WEEK_END" --output "$BRIEFING_JSON" >>"$LOG" 2>&1; then
+    log "stage=briefing status=failed_falling_back_to_v1"
+    BRIEFING_JSON=""   # disables v2 downstream
+  else
+    log "stage=briefing path=$BRIEFING_JSON"
+  fi
+fi
+
+# ── Trigger build — v2 path when briefing is available, v1 otherwise ──────────
+if [[ "$WEEKLY_RESEARCH_MODE" == "v2" && -n "$BRIEFING_JSON" ]]; then
+  CONSULTANT_OVERRIDE="$RUN_DIR/consultant_override.json"
+  "$PYTHON_BIN" - "$SANITIZED_JSON" "$BRIEFING_JSON" "$TRIGGER_PATH" "$WEEK_END" "$CONSULTANT_OVERRIDE" <<'PY' >>"$LOG" 2>&1
+import pathlib
+import sys
+
+sanitized = pathlib.Path(sys.argv[1])
+briefing  = pathlib.Path(sys.argv[2])
+dest      = pathlib.Path(sys.argv[3])
+week_end  = sys.argv[4] if len(sys.argv) > 4 else "unknown"
+override_out = sys.argv[5] if len(sys.argv) > 5 else ""
+
+prompt = [
+    f"Perform the weekly QQQ cycle-state deduction for week-end {week_end}.",
+    "",
+    "Read your full instructions from conductor/weekly_deduction_v2.md.",
+    "",
+    "Inputs:",
+    f"  - Sanitized weekly report:  {sanitized} (absolute path)",
+    f"  - Research briefing pack:   {briefing} (absolute path)",
+    "",
+    "Output your markdown analysis to stdout.",
+]
+if override_out:
+    prompt.append(
+        f"Write the structured consultant_override.json sidecar to: {override_out}"
+    )
+dest.write_text("\n".join(prompt) + "\n", encoding="utf-8")
+PY
+else
+  "$PYTHON_BIN" - "$SANITIZED_JSON" "$TRIGGER_PATH" "$WEEK_END" <<'PY' >>"$LOG" 2>&1
 import json
 import pathlib
 import sys
@@ -337,6 +391,7 @@ prompt = [
 ]
 dest.write_text("\n".join(prompt) + "\n", encoding="utf-8")
 PY
+fi
 log "stage=trigger_build path=$TRIGGER_PATH"
 
 if $DRY_RUN; then
@@ -377,6 +432,36 @@ if [[ ! -s "$AGY_OUTPUT" ]]; then
   exit 1
 fi
 log "stage=agy_output path=$AGY_OUTPUT"
+
+# ── E3: Override audit (v2 only, only when briefing was successfully fetched) ──
+RENDER_MODE="v1_engine_only"
+if [[ "$WEEKLY_RESEARCH_MODE" == "v2" && -n "${BRIEFING_JSON:-}" ]]; then
+  JOURNAL_PATH="$WEEK_DIR/override_journal.jsonl"
+  if [[ -f "${CONSULTANT_OVERRIDE:-}" ]]; then
+    if "$PYTHON_BIN" "$SCRIPT_ROOT/scripts/audit_override.py" \
+          --override "$CONSULTANT_OVERRIDE" \
+          --sanitized "$SANITIZED_JSON" \
+          --briefing  "$BRIEFING_JSON" \
+          --week-end  "$WEEK_END" \
+          --journal-out "$JOURNAL_PATH" >>"$LOG" 2>&1; then
+      log "stage=audit status=accepted"
+      RENDER_MODE="v2_with_override"
+    else
+      log "stage=audit status=rejected_falling_back"
+      RENDER_MODE="v1_engine_only"
+      # Notify error webhook; non-fatal — we fall back gracefully
+      if ! "$PYTHON_BIN" "$SCRIPT_ROOT/src/output/send_insight.py" \
+            --mode fallback_error --stage audit \
+            --validated-json "$SANITIZED_JSON" \
+            --message "[WARN] Override audit rejected; using engine-only output." \
+            >>"$LOG" 2>&1; then
+        log "stage=audit_fallback_notify status=failed"
+      fi
+    fi
+  else
+    log "stage=audit status=skipped reason=no_consultant_override_json"
+  fi
+fi
 
 if [[ -f "$WEEK_DIR/sent_discord.ok" && $RESEND == false ]]; then
   log "stage=discord status=skipped reason=existing_marker path=$WEEK_DIR/sent_discord.ok"
