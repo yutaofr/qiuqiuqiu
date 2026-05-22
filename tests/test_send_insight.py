@@ -10,6 +10,59 @@ import pytest
 from src.output import send_insight
 
 
+# ── F2 fixture helpers ────────────────────────────────────────────────────────
+
+_WEEK_END = "2026-05-15"
+
+# Minimal v2 agy markdown that includes the research table heading
+_V2_MARKDOWN = """\
+### 周期状态观察
+
+宏观动能处于扩张区间。
+
+### 外部研究交叉验证
+
+| 引擎信号 | 引擎值 | 研究证据摘要 | 立场 |
+|---|---|---|---|
+| `s_t` | 0.87 | Mock | ✅ corroborated |
+
+**系统结论**：Mock.
+"""
+
+
+def _write_override_json(path: Path, *, override_applied: bool) -> Path:
+    eng = {"s_t": 0.40, "h_t": 0.20, "rho_t": 0.25, "k_hat_t": 0.15}
+    # When override applied: bump h_t by 3pp (< 5pp abs cap) with tension_stronger stance
+    # (consultant magnitude 0.23 > engine 0.20 satisfies Rule 9 direction check)
+    con = {"s_t": 0.40, "h_t": 0.23, "rho_t": 0.25, "k_hat_t": 0.15} if override_applied else dict(eng)
+    payload = {
+        "week_end": _WEEK_END,
+        "override_applied": override_applied,
+        "delta_weights_engine": eng,
+        "delta_weights_consultant": con,
+        "research_findings": [
+            {
+                "signal": s,
+                "stance": "tension_stronger" if (s == "h_t" and override_applied) else "insufficient_evidence",
+                "summary": "mock",
+                # Rule 3: tension_stronger requires ≥1 evidence ref.
+                # Use a non-briefing: URL so Rule 7 (phantom citation) is not triggered.
+                "evidence_refs": ["https://example.com/mock"] if (s == "h_t" and override_applied) else [],
+            }
+            for s in ("s_t", "h_t", "rho_t", "k_hat_t")
+        ],
+        "news_citations": [],
+        "override_justification": None,
+    }
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    return path
+
+
+def _write_briefing_json(path: Path) -> Path:
+    path.write_text(json.dumps({"sources": {}}), encoding="utf-8")
+    return path
+
+
 def _write_markdown(path: Path, text: str) -> Path:
     path.write_text(text, encoding="utf-8")
     return path
@@ -300,3 +353,76 @@ def test_retry_after_logs_message(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     assert exit_code == 0
     captured = capsys.readouterr()
     assert "Discord 429: Rate limited. Retrying after 0.1s" in captured.err
+
+
+# ── F2: insight_v2 mode tests ─────────────────────────────────────────────────
+
+def test_insight_v2_dry_run_exits_0(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """insight_v2 dry-run with no-override JSON must exit 0 and report mode=insight_v2."""
+    md = tmp_path / "agy_output.md"
+    md.write_text(_V2_MARKDOWN, encoding="utf-8")
+    override = _write_override_json(tmp_path / "override.json", override_applied=False)
+    briefing = _write_briefing_json(tmp_path / "briefing.json")
+    monkeypatch.delenv("DISCORD_WEBHOOK_URL", raising=False)
+
+    exit_code = send_insight.main([
+        "--mode", "insight_v2",
+        "--input", str(md),
+        "--override", str(override),
+        "--briefing", str(briefing),
+        "--week-end", _WEEK_END,
+        "--dry-run",
+    ])
+
+    payload = json.loads(capsys.readouterr().out)
+    assert exit_code == 0
+    assert payload["mode"] == "insight_v2"
+    assert payload["dry_run"] is True
+
+
+def test_insight_v2_override_applied_preview_contains_override_block(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """When override_applied=True, the rendered preview must contain 引擎建议."""
+    md = tmp_path / "agy_output.md"
+    md.write_text(_V2_MARKDOWN, encoding="utf-8")
+    override = _write_override_json(tmp_path / "override.json", override_applied=True)
+    briefing = _write_briefing_json(tmp_path / "briefing.json")
+
+    exit_code = send_insight.main([
+        "--mode", "insight_v2",
+        "--input", str(md),
+        "--override", str(override),
+        "--briefing", str(briefing),
+        "--week-end", _WEEK_END,
+        "--dry-run",
+    ])
+
+    payload = json.loads(capsys.readouterr().out)
+    assert exit_code == 0
+    assert "引擎建议" in payload["preview"]
+
+
+def test_insight_v2_missing_override_arg_fails(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """insight_v2 without --override must exit non-zero."""
+    md = tmp_path / "agy_output.md"
+    md.write_text(_V2_MARKDOWN, encoding="utf-8")
+    briefing = _write_briefing_json(tmp_path / "briefing.json")
+
+    exit_code = send_insight.main([
+        "--mode", "insight_v2",
+        "--input", str(md),
+        "--briefing", str(briefing),
+        "--week-end", _WEEK_END,
+        "--dry-run",
+    ])
+
+    assert exit_code != 0

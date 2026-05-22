@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
+from datetime import date as _date
 import hashlib
 import json
 import os
@@ -13,7 +14,6 @@ import time
 import re
 from typing import Any
 from urllib import error, request
-
 
 DESCRIPTION_LIMIT = 4096
 DEFAULT_TIMEOUT_SECONDS = 10.0
@@ -209,13 +209,79 @@ def _print_dry_run(mode: str, prepared: PreparedPayload, source_path: Path, extr
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("insight", "fallback_error"), required=True)
-    parser.add_argument("--input", type=Path, help="Markdown input for insight mode.")
+    parser.add_argument(
+        "--mode",
+        choices=("insight", "insight_v2", "fallback_error"),
+        required=True,
+    )
+    parser.add_argument("--input", type=Path, help="Markdown input for insight / insight_v2 mode.")
     parser.add_argument("--stage", help="Failure stage for fallback mode.")
     parser.add_argument("--validated-json", type=Path, help="Sanitized JSON input for fallback mode.")
     parser.add_argument("--message", help="Human-readable message for fallback mode.")
+    # insight_v2 extras
+    parser.add_argument("--override", type=Path, help="Path to consultant_override.json (insight_v2).")
+    parser.add_argument("--briefing", type=Path, help="Path to briefing.json (insight_v2).")
+    parser.add_argument("--week-end", dest="week_end", help="ISO week-end date YYYY-MM-DD (insight_v2).")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
+
+    if args.mode == "insight_v2":
+        if args.input is None or args.override is None or args.briefing is None or args.week_end is None:
+            print(
+                "--input, --override, --briefing, and --week-end are required for insight_v2 mode",
+                file=sys.stderr,
+            )
+            return 2
+        # Lazy imports: src.audit.* and src.output.render_consultant are only
+        # needed in this branch.  Importing them at the top level would break
+        # the legacy v1 path when send_insight.py is called from a directory
+        # that is not the repo root (e.g. in tests using --work-root).
+        # SCRIPT_ROOT is always the repo root at this point (passed via the
+        # shell script), so sys.path already contains it.
+        from src.audit.models import ConsultantOverride          # noqa: PLC0415
+        from src.audit.orchestrator import run_audit             # noqa: PLC0415
+        from src.output.render_consultant import render_consultant_note  # noqa: PLC0415
+
+        markdown = args.input.read_text(encoding="utf-8")
+        try:
+            override_data = _load_json(args.override)
+        except Exception as exc:
+            print(f"Cannot read --override: {exc}", file=sys.stderr)
+            return 2
+        try:
+            briefing_data = _load_json(args.briefing)
+        except Exception as exc:
+            print(f"Cannot read --briefing: {exc}", file=sys.stderr)
+            return 2
+        try:
+            week_end_date = _date.fromisoformat(args.week_end)
+        except ValueError as exc:
+            print(f"Invalid --week-end: {exc}", file=sys.stderr)
+            return 2
+        try:
+            override_obj = ConsultantOverride.from_dict(override_data)
+        except Exception as exc:
+            print(f"Cannot parse override JSON: {exc}", file=sys.stderr)
+            return 2
+        audit = run_audit(override_data, briefing_data, week_end_date)
+        rendered = render_consultant_note(markdown, override_obj, audit)
+        prepared = _build_insight_payload(rendered, args.input)
+        if args.dry_run:
+            return _print_dry_run("insight_v2", prepared, args.input)
+        webhook_url = _resolve_webhook_url()
+        if not webhook_url:
+            print(
+                "DISCORD_WEBHOOK_URL or ALERT_WEBHOOK_URL is required unless --dry-run is set",
+                file=sys.stderr,
+            )
+            return 2
+        try:
+            _post_webhook(webhook_url, prepared.payload)
+        except Exception as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        print("discord insight_v2 sent")
+        return 0
 
     if args.mode == "insight":
         if args.input is None:

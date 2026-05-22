@@ -469,8 +469,19 @@ if [[ -f "$WEEK_DIR/sent_discord.ok" && $RESEND == false ]]; then
   exit 0
 fi
 
-if ! "$PYTHON_BIN" "$SCRIPT_ROOT/src/output/send_insight.py" --mode insight --input "$AGY_OUTPUT" >>"$LOG" 2>&1; then
-  fail_with_status "discord" "Discord insight send failed"
+if [[ "$RENDER_MODE" == "v2_with_override" ]]; then
+  if ! "$PYTHON_BIN" "$SCRIPT_ROOT/src/output/send_insight.py" \
+        --mode insight_v2 \
+        --input "$AGY_OUTPUT" \
+        --override "$CONSULTANT_OVERRIDE" \
+        --briefing "$BRIEFING_JSON" \
+        --week-end "$WEEK_END" >>"$LOG" 2>&1; then
+    fail_with_status "discord" "Discord insight_v2 send failed"
+  fi
+else
+  if ! "$PYTHON_BIN" "$SCRIPT_ROOT/src/output/send_insight.py" --mode insight --input "$AGY_OUTPUT" >>"$LOG" 2>&1; then
+    fail_with_status "discord" "Discord insight send failed"
+  fi
 fi
 write_marker_atomic "$WEEK_DIR/sent_discord.ok"
 log "stage=discord path=$WEEK_DIR/sent_discord.ok"
