@@ -291,6 +291,10 @@ class TestAuditStage:
                 "AGY_CMD": mock_agy,
                 "AGY_TIMEOUT_SECONDS": "30",
                 "WEEKLY_RESEARCH_MODE": "v2",
+                # Pin the Claude engine: this suite exercises the agy/Claude v2
+                # path via mock_agy. Without this, the default codex_orchestrated
+                # engine would invoke the real `codex` binary.
+                "WEEKLY_AI_ENGINE": "claude",
                 **(extra_env or {}),
             },
         )

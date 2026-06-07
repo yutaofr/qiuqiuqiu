@@ -108,6 +108,11 @@ fi
 WORK_ROOT="$(cd "$WORK_ROOT" && pwd)"
 cd "$WORK_ROOT"
 
+# Ensure `src.*` imports resolve for child scripts (briefing fetcher, audit,
+# send_insight) under launchd, which does not load a shell profile or set
+# PYTHONPATH. Mirrors scripts/run_canary.sh. Pre-existing env values win.
+export PYTHONPATH="$WORK_ROOT${PYTHONPATH:+:$PYTHONPATH}"
+
 RUN_ID="$(date -u +%Y%m%dT%H%M%SZ)-$$"
 RUN_DIR="$WORK_ROOT/.temp/weekly/$RUN_ID"
 if [[ -n "$OUTPUT_DIR" ]]; then
@@ -125,6 +130,9 @@ REPORT_JSON="$RUN_DIR/weekly_report.json"
 SANITIZED_JSON="$RUN_DIR/weekly_report_sanitized.json"
 TRIGGER_PATH="$RUN_DIR/agy_trigger.md"
 AGY_OUTPUT="$RUN_DIR/agy_insight.md"
+# Raw capture of the codex orchestrator final message (markdown + fenced JSON),
+# split downstream into AGY_OUTPUT + consultant_override.json.
+AGY_RAW="$RUN_DIR/agy_raw.md"
 
 mkdir -p "$(dirname "$LOG")" "$RUN_DIR" "$WEEK_DIR"
 : >"$LOG"
@@ -180,7 +188,8 @@ import os
 import stat
 import sys
 
-allowed = {"DISCORD_WEBHOOK_URL", "ALERT_WEBHOOK_URL", "AGY_CMD", "AGY_TIMEOUT_SECONDS"}
+allowed = {"DISCORD_WEBHOOK_URL", "ALERT_WEBHOOK_URL", "AGY_CMD", "AGY_TIMEOUT_SECONDS",
+           "WEEKLY_AI_ENGINE", "CODEX_CMD", "CODEX_MODEL", "RESEARCH_CMD"}
 env_path = Path(sys.argv[1])
 mode = stat.S_IMODE(os.stat(env_path).st_mode)
 if mode != 0o600:
@@ -208,6 +217,9 @@ if "AGY_CMD" in values:
     print(f"AGY_CMD={values['AGY_CMD']}")
 if "AGY_TIMEOUT_SECONDS" in values:
     print(f"AGY_TIMEOUT_SECONDS={values['AGY_TIMEOUT_SECONDS']}")
+for _k in ("WEEKLY_AI_ENGINE", "CODEX_CMD", "CODEX_MODEL", "RESEARCH_CMD"):
+    if _k in values:
+        print(f"{_k}={values[_k]}")
 PY
 )"
   if [[ -n "$results" ]]; then
@@ -281,6 +293,174 @@ raise SystemExit(result.returncode)
 PY
 }
 
+# ── Trigger builders (engine-specific) ────────────────────────────────────────
+build_v1_trigger() {
+  "$PYTHON_BIN" - "$SANITIZED_JSON" "$TRIGGER_PATH" "$WEEK_END" <<'PY' >>"$LOG" 2>&1
+import pathlib
+import sys
+
+source = pathlib.Path(sys.argv[1])
+dest = pathlib.Path(sys.argv[2])
+week_end = sys.argv[3] if len(sys.argv) > 3 else "unknown"
+prompt = [
+    f"Perform the weekly QQQ cycle-state deduction for week-end {week_end}.",
+    "",
+    "Read your full instructions from conductor/weekly_deduction.md.",
+    "",
+    f"The sanitized weekly report is at {source} (absolute path).",
+    "",
+    "Output your analysis as markdown directly to stdout.",
+]
+dest.write_text("\n".join(prompt) + "\n", encoding="utf-8")
+PY
+}
+
+build_v2_claude_trigger() {
+  "$PYTHON_BIN" - "$SANITIZED_JSON" "$BRIEFING_JSON" "$TRIGGER_PATH" "$WEEK_END" "$CONSULTANT_OVERRIDE" <<'PY' >>"$LOG" 2>&1
+import pathlib
+import sys
+
+sanitized = pathlib.Path(sys.argv[1])
+briefing  = pathlib.Path(sys.argv[2])
+dest      = pathlib.Path(sys.argv[3])
+week_end  = sys.argv[4] if len(sys.argv) > 4 else "unknown"
+override_out = sys.argv[5] if len(sys.argv) > 5 else ""
+
+prompt = [
+    f"Perform the weekly QQQ cycle-state deduction for week-end {week_end}.",
+    "",
+    "Read your full instructions from conductor/weekly_deduction_v2.md.",
+    "",
+    "Inputs:",
+    f"  - Sanitized weekly report:  {sanitized} (absolute path)",
+    f"  - Research briefing pack:   {briefing} (absolute path)",
+    "",
+    "Output your markdown analysis to stdout.",
+]
+if override_out:
+    prompt.append(
+        f"Write the structured consultant_override.json sidecar to: {override_out}"
+    )
+dest.write_text("\n".join(prompt) + "\n", encoding="utf-8")
+PY
+}
+
+# Codex-orchestrated trigger: Codex reads engine+briefing, dispatches Claude as
+# the web-research agent, synthesizes both sides, and emits markdown + a fenced
+# ```json consultant_override block as its FINAL message (split downstream).
+build_codex_trigger() {
+  "$PYTHON_BIN" - "$SANITIZED_JSON" "$BRIEFING_JSON" "$TRIGGER_PATH" "$WEEK_END" "${RESEARCH_CMD:-claude}" <<'PY' >>"$LOG" 2>&1
+import pathlib
+import sys
+
+sanitized, briefing, dest, week_end, research_cmd = sys.argv[1:6]
+prompt = f"""You are the weekly QQQ cycle-state deduction ORCHESTRATOR for week-end {week_end}.
+
+Read your full analysis and output contract from conductor/weekly_deduction_v2.md.
+
+Step 1 - Read engine + briefing (read only):
+  - Sanitized weekly report: {sanitized} (absolute path)
+  - Research briefing pack:   {briefing} (absolute path)
+The sanitized report uses phase14 fields (s_t, h_t, rho_t, k_hat_t) and phase15
+(orders_count). If delta_weights_engine is absent, derive engine deltas
+conservatively from phase15 and state the assumption.
+
+Step 2 - Dispatch the RESEARCH WEB AGENT (Claude). Run this shell command and
+capture its stdout:
+  {research_cmd} --print --dangerously-skip-permissions 'You are a PIT-compliant macro research agent. Use web search to find news published ON OR BEFORE {week_end} relevant to US macro momentum (jobs, GDP, Fed), Nasdaq/QQQ concentration, and volatility/rates. Output up to 4 lines, each formatted: HEADLINE | PUBLISHER | URL | YYYY-MM-DD. Only include items whose publish date you can confirm is on or before {week_end}; if you cannot confirm a date, exclude it. If none qualify, output exactly: NO_PIT_NEWS.'
+Use ONLY research items dated on or before {week_end} as news_citations. Do not
+invent citations.
+
+Step 3 - ANALYSE: synthesize the engine signals (side 1) with the research
+findings + briefing (side 2) per conductor sections 4-6.
+
+Step 4 - REPORT: your FINAL message MUST contain, in order:
+  1) the full markdown analysis per section 8.1, then
+  2) a single fenced ```json code block containing the consultant_override.json
+     object per section 8.2.
+Do NOT write any files. Do not run project scripts other than the research
+command above.
+"""
+pathlib.Path(dest).write_text(prompt, encoding="utf-8")
+PY
+}
+
+# Run Codex as the orchestrator engine.  Captures the final message via -o into
+# AGY_RAW, then splits it into AGY_OUTPUT (markdown) + CONSULTANT_OVERRIDE (json).
+# Returns 0 only when Codex exits 0 AND a non-empty markdown was produced.
+# A missing/unparseable override block is NOT a failure (graceful: audit skips,
+# v1 engine-only render) — matching the design's "operational failure only" rule.
+run_codex_orchestrated() {
+  local timeout_seconds="${AGY_TIMEOUT_SECONDS:-900}"
+  "$PYTHON_BIN" - "$CODEX_CMD" "$WORK_ROOT" "$TRIGGER_PATH" "$AGY_RAW" "$AGY_OUTPUT" "$CONSULTANT_OVERRIDE" "$timeout_seconds" "$LOG" "${CODEX_MODEL:-}" <<'PY'
+import json
+import pathlib
+import re
+import subprocess
+import sys
+
+codex_cmd, work_root, trigger_path, raw_path, md_path, override_path, timeout_s, log_path, model = sys.argv[1:10]
+log = pathlib.Path(log_path)
+
+def logline(msg):
+    with log.open("a", encoding="utf-8") as fh:
+        fh.write(msg + "\n")
+
+# Pre-flight subscription auth gate (no API key — login-based).
+try:
+    auth = subprocess.run([codex_cmd, "login", "status"], stdin=subprocess.DEVNULL,
+                          capture_output=True, text=True, timeout=60)
+    if auth.returncode != 0:
+        logline("stage=agy engine=codex_orchestrated auth=failed (re-login required)")
+        raise SystemExit(1)
+except FileNotFoundError:
+    logline(f"stage=agy engine=codex_orchestrated auth_error=codex_not_found:{codex_cmd}")
+    raise SystemExit(1)
+except subprocess.TimeoutExpired:
+    logline("stage=agy engine=codex_orchestrated auth=timeout")
+    raise SystemExit(1)
+
+trigger = pathlib.Path(trigger_path).read_text(encoding="utf-8")
+cmd = [codex_cmd, "exec", "--ephemeral", "--dangerously-bypass-approvals-and-sandbox",
+       "-C", work_root, "-c", "approval_policy=never", "-o", raw_path]
+if model:
+    cmd += ["-m", model]
+cmd.append(trigger)
+try:
+    result = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True,
+                            text=True, timeout=float(timeout_s) + 30)
+except subprocess.TimeoutExpired:
+    logline(f"stage=agy engine=codex_orchestrated status=timeout after={timeout_s}s")
+    raise SystemExit(1)
+if result.stderr:
+    logline(result.stderr[-2000:])
+if result.returncode != 0:
+    logline(f"stage=agy engine=codex_orchestrated status=nonzero_exit code={result.returncode}")
+    raise SystemExit(1)
+
+raw = pathlib.Path(raw_path)
+text = raw.read_text(encoding="utf-8") if raw.exists() else ""
+markdown = text.split("```json")[0].rstrip()
+if not markdown.strip():
+    logline("stage=agy engine=codex_orchestrated status=empty_output")
+    raise SystemExit(1)
+pathlib.Path(md_path).write_text(markdown + "\n", encoding="utf-8")
+
+blocks = re.findall(r"```json\s*(.*?)```", text, re.DOTALL)
+if blocks:
+    try:
+        obj = json.loads(blocks[-1].strip())
+        pathlib.Path(override_path).write_text(
+            json.dumps(obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        logline("stage=agy engine=codex_orchestrated split=markdown+override")
+    except Exception as exc:  # noqa: BLE001 - override is optional; degrade gracefully
+        logline(f"stage=agy engine=codex_orchestrated split=override_unparseable err={exc}")
+else:
+    logline("stage=agy engine=codex_orchestrated split=no_override_block")
+raise SystemExit(0)
+PY
+}
+
 fail_with_status() {
   local stage="$1"
   local message="$2"
@@ -306,6 +486,16 @@ else
 fi
 
 load_safe_env
+
+# Resolve AI engine selection AFTER .env load so .env can configure it, then
+# default. The Codex-orchestrated engine only applies to v2 research mode; v1
+# (legacy natural-language render) always uses the Claude (agy) path.
+WEEKLY_AI_ENGINE="${WEEKLY_AI_ENGINE:-codex_orchestrated}"
+CODEX_CMD="${CODEX_CMD:-codex}"
+# Research web agent: the Claude CLI is the verified web-search engine. It is
+# decoupled from AGY_CMD (the legacy agy/Antigravity fallback binary), which uses
+# different flags and is not verified to web-search.
+RESEARCH_CMD="${RESEARCH_CMD:-claude}"
 
 if [[ -f "$WEEK_DIR/sent_discord.ok" && $RESEND == false && $RERUN == false ]]; then
   log "stage=sent_discord status=skipped reason=existing_marker path=$WEEK_DIR/sent_discord.ok"
@@ -340,59 +530,22 @@ if [[ "$WEEKLY_RESEARCH_MODE" == "v2" ]]; then
   fi
 fi
 
-# ── Trigger build — v2 path when briefing is available, v1 otherwise ──────────
+# ── Trigger build — engine-aware ──────────────────────────────────────────────
+# v2 + briefing available → WEEKLY_AI_ENGINE (codex_orchestrated default, or claude)
+# v1 (or v2 degraded to v1) → legacy claude path
+EFFECTIVE_ENGINE="claude"
 if [[ "$WEEKLY_RESEARCH_MODE" == "v2" && -n "$BRIEFING_JSON" ]]; then
   CONSULTANT_OVERRIDE="$RUN_DIR/consultant_override.json"
-  "$PYTHON_BIN" - "$SANITIZED_JSON" "$BRIEFING_JSON" "$TRIGGER_PATH" "$WEEK_END" "$CONSULTANT_OVERRIDE" <<'PY' >>"$LOG" 2>&1
-import pathlib
-import sys
-
-sanitized = pathlib.Path(sys.argv[1])
-briefing  = pathlib.Path(sys.argv[2])
-dest      = pathlib.Path(sys.argv[3])
-week_end  = sys.argv[4] if len(sys.argv) > 4 else "unknown"
-override_out = sys.argv[5] if len(sys.argv) > 5 else ""
-
-prompt = [
-    f"Perform the weekly QQQ cycle-state deduction for week-end {week_end}.",
-    "",
-    "Read your full instructions from conductor/weekly_deduction_v2.md.",
-    "",
-    "Inputs:",
-    f"  - Sanitized weekly report:  {sanitized} (absolute path)",
-    f"  - Research briefing pack:   {briefing} (absolute path)",
-    "",
-    "Output your markdown analysis to stdout.",
-]
-if override_out:
-    prompt.append(
-        f"Write the structured consultant_override.json sidecar to: {override_out}"
-    )
-dest.write_text("\n".join(prompt) + "\n", encoding="utf-8")
-PY
+  EFFECTIVE_ENGINE="$WEEKLY_AI_ENGINE"
+  if [[ "$EFFECTIVE_ENGINE" == "codex_orchestrated" ]]; then
+    build_codex_trigger
+  else
+    build_v2_claude_trigger
+  fi
 else
-  "$PYTHON_BIN" - "$SANITIZED_JSON" "$TRIGGER_PATH" "$WEEK_END" <<'PY' >>"$LOG" 2>&1
-import json
-import pathlib
-import sys
-
-source = pathlib.Path(sys.argv[1])
-dest = pathlib.Path(sys.argv[2])
-week_end = sys.argv[3] if len(sys.argv) > 3 else "unknown"
-# Just reference the file path; agy will read it autonomously
-prompt = [
-    f"Perform the weekly QQQ cycle-state deduction for week-end {week_end}.",
-    "",
-    "Read your full instructions from conductor/weekly_deduction.md.",
-    "",
-    f"The sanitized weekly report is at {source} (absolute path).",
-    "",
-    "Output your analysis as markdown directly to stdout.",
-]
-dest.write_text("\n".join(prompt) + "\n", encoding="utf-8")
-PY
+  build_v1_trigger
 fi
-log "stage=trigger_build path=$TRIGGER_PATH"
+log "stage=trigger_build path=$TRIGGER_PATH engine=$EFFECTIVE_ENGINE"
 
 if $DRY_RUN; then
   log "stage=dry_run status=success"
@@ -400,11 +553,9 @@ if $DRY_RUN; then
   exit 0
 fi
 
-if [[ -z "${AGY_CMD:-}" ]]; then
-  fail_with_status "agy" "AGY_CMD is required for non-dry-run orchestration"
-fi
-
-if ! run_with_timeout "$AGY_CMD" "$TRIGGER_PATH" "$AGY_OUTPUT" "$LOG"; then
+# ── AI analysis step — engine chain (codex_orchestrated → claude fallback) ────
+# Emit the fallback_error webhook at most once per week (dedupe via marker).
+notify_ai_failure_once() {
   if [[ ! -f "$WEEK_DIR/notified_error_agy.ok" ]]; then
     if ! "$PYTHON_BIN" "$SCRIPT_ROOT/src/output/send_insight.py" --mode fallback_error --stage agy --validated-json "$SANITIZED_JSON" --message "[ERROR] AI Interpretation Failed." >>"$LOG" 2>&1; then
       fail_with_status "agy" "fallback notification failed after agy failure"
@@ -414,24 +565,38 @@ if ! run_with_timeout "$AGY_CMD" "$TRIGGER_PATH" "$AGY_OUTPUT" "$LOG"; then
   else
     log "stage=fallback_error status=skipped reason=existing_marker path=$WEEK_DIR/notified_error_agy.ok"
   fi
-  write_status false "agy" "agy invocation failed"
-  exit 1
+}
+
+ai_ok=false
+
+# Primary engine: Codex orchestrator (v2 only). On operational failure
+# (exit!=0 / timeout / empty output / auth lapse) fall back to the Claude engine.
+if [[ "$EFFECTIVE_ENGINE" == "codex_orchestrated" ]]; then
+  if run_codex_orchestrated; then
+    ai_ok=true
+  else
+    log "stage=agy engine=codex_orchestrated status=failed falling_back=claude"
+    EFFECTIVE_ENGINE="claude"
+    build_v2_claude_trigger   # rebuild the trigger for the Claude fallback
+  fi
 fi
 
-if [[ ! -s "$AGY_OUTPUT" ]]; then
-  if [[ ! -f "$WEEK_DIR/notified_error_agy.ok" ]]; then
-    if ! "$PYTHON_BIN" "$SCRIPT_ROOT/src/output/send_insight.py" --mode fallback_error --stage agy --validated-json "$SANITIZED_JSON" --message "[ERROR] AI Interpretation Failed." >>"$LOG" 2>&1; then
-      fail_with_status "agy" "fallback notification failed after empty agy output"
-    fi
-    write_marker_atomic "$WEEK_DIR/notified_error_agy.ok"
-    log "stage=fallback_error path=$WEEK_DIR/notified_error_agy.ok"
-  else
-    log "stage=fallback_error status=skipped reason=existing_marker path=$WEEK_DIR/notified_error_agy.ok"
+# Claude engine: primary for v1 / explicit claude selection, or the codex fallback.
+if [[ "$ai_ok" == false ]]; then
+  if [[ -z "${AGY_CMD:-}" ]]; then
+    fail_with_status "agy" "AGY_CMD is required for non-dry-run orchestration"
   fi
-  write_status false "agy" "agy produced empty output"
+  if run_with_timeout "$AGY_CMD" "$TRIGGER_PATH" "$AGY_OUTPUT" "$LOG" && [[ -s "$AGY_OUTPUT" ]]; then
+    ai_ok=true
+  fi
+fi
+
+if [[ "$ai_ok" == false ]]; then
+  notify_ai_failure_once
+  write_status false "agy" "ai engine(s) failed"
   exit 1
 fi
-log "stage=agy_output path=$AGY_OUTPUT"
+log "stage=agy_output path=$AGY_OUTPUT engine=$EFFECTIVE_ENGINE"
 
 # ── E3: Override audit (v2 only, only when briefing was successfully fetched) ──
 RENDER_MODE="v1_engine_only"

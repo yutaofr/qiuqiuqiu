@@ -174,3 +174,20 @@ claude --print --dangerously-skip-permissions "<research prompt>"
 - Whether to merge Claude's research into `briefing.json` as a `news` source (deterministic `[briefing:news.*]` refs) vs. pass-through `news_citations` (current verified approach).
 
 **Out of scope (Phase 2+):** paid data feeds; a web-search MCP for Codex (would remove the Claude dependency but needs a keyless server); multi-instrument; override-journal → engine recalibration loop.
+
+---
+
+## 13. As-Built (implemented & verified 2026-06-07)
+
+Implemented in `scripts/run_weekly_orchestration.sh` + `tests/test_codex_orchestration.py`; **134 tests pass** (15 pre-existing e2e golden failures are unrelated — missing `tests/fixtures/weeks/`). Deltas the real runs forced vs. §1–12:
+
+- **`RESEARCH_CMD` (default `claude`) is a *separate* var from `AGY_CMD`.** Real run found `AGY_CMD`/`agy` is the *Antigravity* CLI (rejects `--print-timeout` when pointed at plain `claude`) and Codex's `web_search` is non-functional. The research agent must be `claude` specifically (verified web search). `AGY_CMD` remains the fallback engine binary.
+- **Engine selector value is `codex_orchestrated`** (not `codex`), scoped to **v2 mode only**; v1 always uses the Claude path. Default is `codex_orchestrated`.
+- **Codex sandbox = `--dangerously-bypass-approvals-and-sandbox` + `approval_policy=never` + `-o` capture** (Codex writes *no* files; Bash splits the final message). Confirmed: `-s workspace-write` + Codex file-write hangs.
+- **Added `export PYTHONPATH="$WORK_ROOT…"`** to the script (mirrors `run_canary.sh`) — launchd sets no `PYTHONPATH`, and without it the briefing's `import src` fails → v2 silently degrades to v1 (so Codex never runs). Pre-existing latent gap that gated this feature.
+- **Pre-flight `codex login status`** inside `run_codex_orchestrated`; failure (expired subscription) is an operational failure → Claude fallback.
+- **Tests:** happy path, codex→claude fallback (operational + auth), graceful no-override, dry-run trigger — all via the real script with mock CLIs + a local webhook server.
+
+**Verified end-to-end (real CLIs, week-end 2026-06-05):** the production script ran `codex_orchestrated` → Codex dispatched Claude → **4 PIT-valid news citations** (all ≤ week-end) → audit ACCEPTED → **posted to Discord** (`run_status.success=true`).
+
+**Remaining (deferred):** raise launchd `AGY_TIMEOUT_SECONDS` to ~900; optional `engine` field in journal/`run_status`; reconcile whether the Claude *fallback* engine (via `run_with_timeout`'s `--print-timeout`) should use claude-compatible flags if `AGY_CMD` is ever pointed at plain `claude`; commit the `tests/fixtures/weeks/` golden fixtures (separate pre-existing debt).

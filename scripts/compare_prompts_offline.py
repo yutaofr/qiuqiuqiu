@@ -4,6 +4,11 @@
 DEVELOPER AID — never sends to Discord, never modifies engine artifacts.
 Requires `agy` (Claude CLI) to be available on PATH or via AGY_CMD env var.
 
+NOTE: this harness compares the Claude v1 vs v2 *prompts*. To compare the
+production AI *engines* (codex_orchestrated vs claude), run
+run_weekly_orchestration.sh with WEEKLY_AI_ENGINE set and --output-dir to an
+isolated dir (see docs/weekly_digest_operator_manual.md, "AI Engine Selection").
+
 What it does
 ------------
 For each historical week_end date:
