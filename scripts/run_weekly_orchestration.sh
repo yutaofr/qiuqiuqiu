@@ -4,12 +4,21 @@ set -euo pipefail
 SCRIPT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORK_ROOT="$SCRIPT_ROOT"
 
+# Resolve PYTHON_BIN BEFORE PATH fixup so conda/pyenv python wins over
+# Homebrew's bare python3 (which may lack project deps).  Mirror canary
+# orchestration ordering.
+PYTHON_BIN="${PYTHON_BIN:-$(which python3 2>/dev/null || echo python3)}"
+
 # Ensure common macOS binary paths are in PATH for launchd compatibility
 if [[ "$OSTYPE" == "darwin"* ]]; then
   export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 fi
 
-PYTHON_BIN="${PYTHON_BIN:-python3}"
+# PYTHONPATH prepend so `src.*` imports resolve to THIS checkout, not a stale
+# editable-install .pth file pointing to a different repo.  Without this the
+# fetch_weekly_briefing.py subprocess hits "No module named 'src'" and the
+# pipeline silently falls back to v1 (engine-only).
+export PYTHONPATH="$SCRIPT_ROOT${PYTHONPATH:+:$PYTHONPATH}"
 # v1 = current behaviour (no research augmentation)
 # v2 = research-augmented deduction with briefing pack + override audit
 WEEKLY_RESEARCH_MODE="${WEEKLY_RESEARCH_MODE:-v1}"
@@ -108,11 +117,6 @@ fi
 WORK_ROOT="$(cd "$WORK_ROOT" && pwd)"
 cd "$WORK_ROOT"
 
-# Ensure `src.*` imports resolve for child scripts (briefing fetcher, audit,
-# send_insight) under launchd, which does not load a shell profile or set
-# PYTHONPATH. Mirrors scripts/run_canary.sh. Pre-existing env values win.
-export PYTHONPATH="$WORK_ROOT${PYTHONPATH:+:$PYTHONPATH}"
-
 RUN_ID="$(date -u +%Y%m%dT%H%M%SZ)-$$"
 RUN_DIR="$WORK_ROOT/.temp/weekly/$RUN_ID"
 if [[ -n "$OUTPUT_DIR" ]]; then
@@ -189,7 +193,11 @@ import stat
 import sys
 
 allowed = {"DISCORD_WEBHOOK_URL", "ALERT_WEBHOOK_URL", "AGY_CMD", "AGY_TIMEOUT_SECONDS",
-           "WEEKLY_AI_ENGINE", "CODEX_CMD", "CODEX_MODEL", "RESEARCH_CMD"}
+           "WEEKLY_AI_ENGINE", "CODEX_CMD", "CODEX_MODEL", "RESEARCH_CMD",
+           # v2 research-augmented mode needs adapter API keys + custom URLs.
+           # Without these, fred_macro is unavailable and gdpnow falls back to
+           # the public XLSX endpoint.
+           "FRED_API_KEY", "GDPNOW_URL", "GDPNOW_CSV_URL"}
 env_path = Path(sys.argv[1])
 mode = stat.S_IMODE(os.stat(env_path).st_mode)
 if mode != 0o600:
@@ -218,6 +226,11 @@ if "AGY_CMD" in values:
 if "AGY_TIMEOUT_SECONDS" in values:
     print(f"AGY_TIMEOUT_SECONDS={values['AGY_TIMEOUT_SECONDS']}")
 for _k in ("WEEKLY_AI_ENGINE", "CODEX_CMD", "CODEX_MODEL", "RESEARCH_CMD"):
+    if _k in values:
+        print(f"{_k}={values[_k]}")
+# v2 adapter env vars — only used when WEEKLY_RESEARCH_MODE=v2, but always
+# emitted here for simplicity. The bash side respects pre-existing env.
+for _k in ("FRED_API_KEY", "GDPNOW_URL", "GDPNOW_CSV_URL"):
     if _k in values:
         print(f"{_k}={values[_k]}")
 PY

@@ -28,7 +28,19 @@ WEEK_END = "2026-05-15"
 # ── Helpers ────────────────────────────────────────────────────────────────────
 
 def _base_env() -> dict:
-    """Environment suitable for subprocess calls to the shell script."""
+    """Environment suitable for subprocess calls to the shell script.
+
+    SAFETY GUARANTEE: This MUST never let the real production webhook reach
+    the orchestration subprocess.  The trap: stripping DISCORD_WEBHOOK_URL is
+    NOT enough, because the orchestration's load_safe_env follows dotenv
+    convention — "if env var unset, load from .env".  Stripping is what
+    triggers loading.
+
+    Fix: pre-set a sentinel test webhook (and AGY_CMD).  load_safe_env then
+    sees pre-existing values and leaves them alone, so the real webhook in
+    .env never reaches the test subprocess.  The sentinel value points at
+    .invalid TLD (RFC 2606) so any accidental send fails DNS.
+    """
     env = os.environ.copy()
     # Ensure src.* imports work inside scripts called by the shell script
     existing = env.get("PYTHONPATH", "")
@@ -38,11 +50,13 @@ def _base_env() -> dict:
     # scripts.  Without this, the shell script's `python3` may resolve to the
     # system Python which lacks the project's virtual-env packages.
     env["PYTHON_BIN"] = sys.executable
-    # Strip any accidental AGY_CMD / DISCORD_WEBHOOK_URL leakage from the
-    # developer's .env so tests never accidentally call real services
-    env.pop("AGY_CMD", None)
-    env.pop("DISCORD_WEBHOOK_URL", None)
-    env.pop("ALERT_WEBHOOK_URL", None)
+    # Strip developer-env leakage AND replace with safe sentinels so
+    # load_safe_env sees pre-existing values and skips the .env load.
+    # Sentinels must be syntactically valid URLs / paths so the orchestration
+    # script doesn't crash on validation, but must not resolve / execute.
+    env["DISCORD_WEBHOOK_URL"] = "https://discord-test.invalid/webhook"
+    env["ALERT_WEBHOOK_URL"]   = "https://alert-test.invalid/webhook"
+    env["AGY_CMD"] = "/bin/false"   # individual tests override with mock_agy
     return env
 
 
