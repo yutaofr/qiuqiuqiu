@@ -280,6 +280,21 @@ def _unresolved_row(raw_row: pd.Series, normalized_weight: float) -> dict[str, A
     }
 
 
+def _non_equity_duplicate_mask(normalized: pd.DataFrame) -> pd.Series:
+    """Flag duplicate instrument_id groups made only of non-equity rows.
+
+    Invesco reports an index future and its "contra future" synthetic-cash
+    offset under the same CUSIP (e.g. NQZ6 +w / -w). Those rows may be
+    aggregated. Duplicate equity instrument_ids are never flagged, so the
+    backfill validator keeps failing closed on them.
+    """
+    ids = normalized["instrument_id"].map(_clean)
+    is_equity = normalized["asset_class"].map(_clean).str.lower().eq("equity")
+    dup = ids.ne("") & ids.duplicated(keep=False)
+    group_has_equity = is_equity.groupby(ids).transform("any")
+    return (dup & ~group_has_equity).astype(bool)
+
+
 def normalize_holdings_namespace(
     raw_holdings: pd.DataFrame,
     canonical_master: pd.DataFrame,
@@ -395,6 +410,7 @@ def normalize_holdings_namespace(
         normalized_rows.append(_unresolved_row(row, normalized_weight))
 
     normalized = pd.DataFrame(normalized_rows)
+    normalized["aggregation_allowed"] = _non_equity_duplicate_mask(normalized)
     normalized = normalized.loc[:, [*REQUIRED_NORMALIZED_COLUMNS, *[c for c in normalized.columns if c not in REQUIRED_NORMALIZED_COLUMNS]]]
     unresolved_weight_sum = float(
         normalized.loc[normalized["normalization_status"] == "unresolved", "normalized_weight"].sum()

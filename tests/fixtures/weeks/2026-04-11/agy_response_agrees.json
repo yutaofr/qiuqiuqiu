@@ -1,0 +1,44 @@
+{
+  "week_end": "2026-04-11",
+  "override_applied": false,
+  "delta_weights_engine": {
+    "s_t": 0.25,
+    "h_t": 0.35,
+    "rho_t": 0.25,
+    "k_hat_t": 0.15
+  },
+  "delta_weights_consultant": {
+    "s_t": 0.25,
+    "h_t": 0.35,
+    "rho_t": 0.25,
+    "k_hat_t": 0.15
+  },
+  "research_findings": [
+    {
+      "signal": "s_t",
+      "stance": "insufficient_evidence",
+      "summary": "Mock: insufficient evidence for s_t.",
+      "evidence_refs": []
+    },
+    {
+      "signal": "h_t",
+      "stance": "insufficient_evidence",
+      "summary": "Mock: insufficient evidence for h_t.",
+      "evidence_refs": []
+    },
+    {
+      "signal": "rho_t",
+      "stance": "insufficient_evidence",
+      "summary": "Mock: insufficient evidence for rho_t.",
+      "evidence_refs": []
+    },
+    {
+      "signal": "k_hat_t",
+      "stance": "insufficient_evidence",
+      "summary": "Mock: insufficient evidence for k_hat_t.",
+      "evidence_refs": []
+    }
+  ],
+  "news_citations": [],
+  "override_justification": null
+}

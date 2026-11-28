@@ -26,7 +26,10 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from qqq_cycle.live.controlled_backfill_contracts import resolve_live_contracts_for_week
+from qqq_cycle.live.controlled_backfill_contracts import (
+    LiveContractResolution,
+    resolve_live_contracts_for_week,
+)
 from qqq_cycle.live.runtime import LiveRunResult, LiveRuntime
 from qqq_cycle.live.state_io import StateNotAvailableError
 from qqq_cycle.ops.backfill_ingest import load_controlled_backfill_result
@@ -126,6 +129,15 @@ def main() -> None:
         default=str(STORE_ROOT),
         help="Strict/backfill store root for controlled backfill weeks",
     )
+    parser.add_argument(
+        "--macro-only",
+        action="store_true",
+        help=(
+            "Catch-up mode for weeks without a holdings capture: advance macro/"
+            "covariance/prototype state but pass no micro contracts (h_t unavailable, "
+            "micro degraded). Never reads micro stores, so no look-ahead."
+        ),
+    )
     args = parser.parse_args()
 
     week_end = args.week_end or _last_friday()
@@ -145,14 +157,17 @@ def main() -> None:
         asset="QQQ",
         output_dir=Path(args.phase14_output_dir),
     )
-    resolution = resolve_live_contracts_for_week(
-        week_end=week_end,
-        asset="QQQ",
-        controlled_backfill_result=controlled_result,
-        store_root=Path(args.store_root),
-        legacy_cache_micro_dir=MICRO_CACHE_DIR,
-        production_ledger_dir=PRODUCTION_LEDGER_DIR,
-    )
+    if args.macro_only:
+        resolution = LiveContractResolution(None, None, "none", False, "catch_up_macro_only")
+    else:
+        resolution = resolve_live_contracts_for_week(
+            week_end=week_end,
+            asset="QQQ",
+            controlled_backfill_result=controlled_result,
+            store_root=Path(args.store_root),
+            legacy_cache_micro_dir=MICRO_CACHE_DIR,
+            production_ledger_dir=PRODUCTION_LEDGER_DIR,
+        )
     contracts = resolution.contracts
     backfill_mode = resolution.backfill_mode
     print(f"  contract_source:    {resolution.contract_source}")

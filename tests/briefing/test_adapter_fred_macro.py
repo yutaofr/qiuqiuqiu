@@ -59,18 +59,18 @@ def test_fred_macro_emits_icsa_item(monkeypatch):
     assert icsa_item.as_of <= date(2026, 5, 15)
 
 
-def test_fred_macro_emits_pmi_when_available(monkeypatch):
+def test_fred_macro_emits_indpro_when_available(monkeypatch):
     _make_mock(monkeypatch,
                json.loads(ICSA_FIXTURE.read_text()),
                json.loads(PMI_FIXTURE.read_text()))
     monkeypatch.setenv("FRED_API_KEY", "test_key")
     src = fetch_fred_macro(week_end=date(2026, 5, 15))
     names = {item.name for item in src.items}
-    assert "pmi_manufacturing" in names
+    assert "indpro_index" in names
 
 
-def test_fred_macro_degraded_when_pmi_empty(monkeypatch):
-    """PMI absent → source degraded but ICSA still emitted."""
+def test_fred_macro_degraded_when_indpro_empty(monkeypatch):
+    """INDPRO absent → source degraded but ICSA still emitted."""
     _make_mock(monkeypatch,
                json.loads(ICSA_FIXTURE.read_text()),
                {"observations": []})
@@ -78,7 +78,7 @@ def test_fred_macro_degraded_when_pmi_empty(monkeypatch):
     src = fetch_fred_macro(week_end=date(2026, 5, 15))
     names = {item.name for item in src.items}
     assert "icsa_weekly_claims" in names
-    assert "pmi_manufacturing" not in names
+    assert "indpro_index" not in names
     assert src.status == "degraded"
 
 

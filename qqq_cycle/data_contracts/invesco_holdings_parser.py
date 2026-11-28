@@ -48,6 +48,21 @@ def _normalize_weights(raw_weights: pd.Series) -> tuple[pd.Series, str, float]:
     raise InvescoHoldingsParseError("weight_unit_unresolved")
 
 
+def _is_zero_unit_placeholder(row: dict[str, Any]) -> bool:
+    """True for non-position rows: no weight AND explicitly zero units.
+
+    Rows with a missing weight but non-zero/unknown units still fail closed
+    via ``weight_unit_unresolved``.
+    """
+    if row.get("percentageOfTotalNetAssets") is not None:
+        return False
+    units = row.get("units")
+    try:
+        return units is not None and float(units) == 0.0
+    except (TypeError, ValueError):
+        return False
+
+
 def parse_official_invesco_holdings_payload(
     *,
     raw_payload: bytes,
@@ -75,12 +90,19 @@ def parse_official_invesco_holdings_payload(
         raise InvescoHoldingsParseError("empty_holdings")
 
     rows: list[dict[str, Any]] = []
+    skipped_placeholders: list[str] = []
     for i, row in enumerate(holdings, start=1):
         if not isinstance(row, dict):
             continue
         raw_symbol = str(row.get("ticker", "") or "").strip()
         raw_name = str(row.get("issuerName", "") or "").strip()
         raw_weight = row.get("percentageOfTotalNetAssets")
+        if _is_zero_unit_placeholder(row):
+            # e.g. "USD Pending Dividends": units=0 and no weight. It is not a
+            # position, so it carries no weight; drop it and record it rather
+            # than failing the whole capture on a NaN weight.
+            skipped_placeholders.append(raw_symbol or raw_name or f"row_{i}")
+            continue
         rows.append(
             {
                 "source_row_number": i,
@@ -112,5 +134,6 @@ def parse_official_invesco_holdings_payload(
         "normalized_weight_sum": float(frame["normalized_weight"].sum()),
         "weight_unit": weight_unit,
         "effective_date": effective_date,
+        "skipped_zero_unit_placeholders": skipped_placeholders,
     }
     return ParsedHoldings(frame=frame, parser_diagnostics=diagnostics)

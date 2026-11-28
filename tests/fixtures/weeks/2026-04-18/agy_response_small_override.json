@@ -1,0 +1,48 @@
+{
+  "week_end": "2026-04-18",
+  "override_applied": true,
+  "delta_weights_engine": {
+    "s_t": 0.1,
+    "h_t": 0.55,
+    "rho_t": 0.2,
+    "k_hat_t": 0.15
+  },
+  "delta_weights_consultant": {
+    "s_t": 0.1,
+    "h_t": 0.58,
+    "rho_t": 0.2,
+    "k_hat_t": 0.15
+  },
+  "research_findings": [
+    {
+      "signal": "s_t",
+      "stance": "corroborated",
+      "summary": "Mock: macro momentum corroborated by GDPNow.",
+      "evidence_refs": [
+        "briefing:market_signals.vix_close"
+      ]
+    },
+    {
+      "signal": "h_t",
+      "stance": "tension_stronger",
+      "summary": "Mock: micro fragility higher than engine estimates.",
+      "evidence_refs": [
+        "briefing:market_signals.top5_concentration"
+      ]
+    },
+    {
+      "signal": "rho_t",
+      "stance": "insufficient_evidence",
+      "summary": "Mock.",
+      "evidence_refs": []
+    },
+    {
+      "signal": "k_hat_t",
+      "stance": "insufficient_evidence",
+      "summary": "Mock.",
+      "evidence_refs": []
+    }
+  ],
+  "news_citations": [],
+  "override_justification": null
+}

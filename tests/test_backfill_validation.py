@@ -118,3 +118,35 @@ def test_missing_price_namespace_blocks() -> None:
 
     assert result.validation_reason == "price_namespace_missing"
     assert result.strict_validation_ok is False
+
+
+def test_allowed_duplicate_group_alongside_unique_holdings_passes() -> None:
+    # Regression: future + contra future share a CUSIP; other holdings are unique
+    # and carry aggregation_allowed=False.
+    result = validate_normalized_holdings(
+        holdings(
+            [
+                {"instrument_id": "I1", "weight": 0.99, "aggregation_allowed": False},
+                {"instrument_id": "FUT", "weight": 0.0013, "aggregation_allowed": True},
+                {"instrument_id": "FUT", "weight": -0.0013, "aggregation_allowed": True},
+                {"instrument_id": "I2", "weight": 0.01, "aggregation_allowed": False},
+            ]
+        ),
+        {"I1", "I2", "FUT"},
+    )
+    assert result.validation_reason != "duplicate_instrument_id"
+    assert result.strict_validation_ok is True
+
+
+def test_unflagged_duplicate_group_still_blocks_with_other_flagged_rows() -> None:
+    result = validate_normalized_holdings(
+        holdings(
+            [
+                {"instrument_id": "I1", "weight": 0.5, "aggregation_allowed": False},
+                {"instrument_id": "I1", "weight": 0.5, "aggregation_allowed": False},
+                {"instrument_id": "FUT", "weight": 0.0, "aggregation_allowed": True},
+            ]
+        ),
+        {"I1", "FUT"},
+    )
+    assert result.validation_reason == "duplicate_instrument_id"

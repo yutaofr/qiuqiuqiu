@@ -25,6 +25,7 @@ _WEEKDAY_INDEX = {
 
 _RUNBOOK_SECTION_BY_CODE = {
     "missing_required_snapshot": "§2.1",
+    "historical_snapshot_gap": "§2.1",
     "late_snapshot_publication": "§2.2",
     "stale_source_warn": "§2.3",
     "stale_source_degrade": "§2.3",
@@ -108,6 +109,21 @@ def normalize_operational_now(
     return ts.tz_convert(tz)
 
 
+def is_early_newer_published(latest_week: str | None, required_week_end: str) -> bool:
+    """Return True when `latest_week` is the next week (1..7 days ahead of required_week_end).
+
+    Bounding the lead to <= 7 days prevents a corrupted or future-dated snapshot
+    from masking a genuinely missing required week.
+    """
+
+    if latest_week is None:
+        return False
+    max_early_week_end = (pd.Timestamp(required_week_end) + pd.Timedelta(days=7)).strftime(
+        "%Y-%m-%d"
+    )
+    return required_week_end < latest_week <= max_early_week_end
+
+
 def build_alert_log(
     *,
     latest_view: pd.DataFrame,
@@ -132,8 +148,10 @@ def build_alert_log(
     alerts: list[dict[str, Any]] = []
     generated_at = operational_now.tz_convert("UTC").isoformat().replace("+00:00", "Z")
 
-    if required_snapshot is None:
-        latest_week = latest_available["week_end"] if latest_available is not None else None
+    latest_week = str(latest_available["week_end"]) if latest_available is not None else None
+    early_newer_published = is_early_newer_published(latest_week, required_week_end)
+
+    if required_snapshot is None and not early_newer_published:
         alerts.append(
             _alert_row(
                 generated_at=generated_at,
@@ -151,21 +169,41 @@ def build_alert_log(
         )
         return _finalize_alerts(alerts)
 
-    payload = required_snapshot["payload"]
-    operational_asof = compute_operational_asof(required_week_end, ops_config)
-    published_at = _as_timestamp(required_snapshot["published_at"])
+    if required_snapshot is None and early_newer_published:
+        alerts.append(
+            _alert_row(
+                generated_at=generated_at,
+                operational_now=operational_now,
+                required_week_end=required_week_end,
+                snapshot_week_end=latest_week,
+                category="data_health",
+                level="warn",
+                code="historical_snapshot_gap",
+                message=(
+                    f"prior required week_end {required_week_end} is missing from history, "
+                    f"but newer week_end {latest_week} is already published"
+                ),
+            )
+        )
+
+    evaluated_snapshot = latest_available if early_newer_published else required_snapshot
+    assert evaluated_snapshot is not None
+    evaluated_week_end = str(evaluated_snapshot["week_end"])
+    payload = evaluated_snapshot["payload"]
+    operational_asof = compute_operational_asof(evaluated_week_end, ops_config)
+    published_at = _as_timestamp(evaluated_snapshot["published_at"])
     if published_at > operational_asof:
         alerts.append(
             _alert_row(
                 generated_at=generated_at,
                 operational_now=operational_now,
                 required_week_end=required_week_end,
-                snapshot_week_end=required_week_end,
+                snapshot_week_end=evaluated_week_end,
                 category="data_health",
                 level="warn",
                 code="late_snapshot_publication",
                 message=(
-                    f"snapshot for week_end {required_week_end} published at "
+                    f"snapshot for week_end {evaluated_week_end} published at "
                     f"{_ts_text(published_at)} after SLA cutoff {_ts_text(operational_asof)}"
                 ),
             )
@@ -177,11 +215,11 @@ def build_alert_log(
                 generated_at=generated_at,
                 operational_now=operational_now,
                 required_week_end=required_week_end,
-                snapshot_week_end=required_week_end,
+                snapshot_week_end=evaluated_week_end,
                 category="signal_validity",
                 level="block",
                 code="signal_invalid",
-                message="signal tuple is incomplete for the required week_end",
+                message=f"signal tuple is incomplete for week_end {evaluated_week_end}",
             )
         )
 
@@ -192,7 +230,7 @@ def build_alert_log(
                 generated_at=generated_at,
                 operational_now=operational_now,
                 required_week_end=required_week_end,
-                snapshot_week_end=required_week_end,
+                snapshot_week_end=evaluated_week_end,
                 category="execution_readiness",
                 level="degrade",
                 code="execution_degraded",
@@ -209,7 +247,7 @@ def build_alert_log(
                 generated_at=generated_at,
                 operational_now=operational_now,
                 required_week_end=required_week_end,
-                snapshot_week_end=required_week_end,
+                snapshot_week_end=evaluated_week_end,
                 category="execution_readiness",
                 level="block",
                 code="execution_blocked",
@@ -233,7 +271,7 @@ def build_alert_log(
                 generated_at=generated_at,
                 operational_now=operational_now,
                 required_week_end=required_week_end,
-                snapshot_week_end=required_week_end,
+                snapshot_week_end=evaluated_week_end,
                 category="data_health",
                 level=level,
                 code=code,
@@ -244,14 +282,14 @@ def build_alert_log(
             )
         )
 
-    revision_row = _select_revision_week(revision_detail, required_week_end)
+    revision_row = _select_revision_week(revision_detail, evaluated_week_end)
     if revision_row is not None and bool(revision_row["material_revision"]):
         alerts.append(
             _alert_row(
                 generated_at=generated_at,
                 operational_now=operational_now,
                 required_week_end=required_week_end,
-                snapshot_week_end=required_week_end,
+                snapshot_week_end=evaluated_week_end,
                 category="signal_validity",
                 level="warn",
                 code="material_revision_latest_week",

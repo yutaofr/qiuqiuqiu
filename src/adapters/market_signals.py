@@ -187,7 +187,7 @@ def fetch_market_signals(*, week_end: date) -> BriefingSource:
                 p25 = puts.iloc[(puts["delta"] + 0.25).abs().argsort().iloc[0]]
                 skew = float(p25["impliedVolatility"]) - float(c25["impliedVolatility"])
                 items.append(BriefingItem(
-                    name="ndx_25d_skew_iv", value=round(skew, 4), as_of=week_end,
+                    name="ndx_25d_skew", value=round(skew, 4), as_of=week_end,
                     source_url="https://finance.yahoo.com/quote/%5ENDX",
                     confidence="low", engine_corresponds_to="rho_t",
                 ))

@@ -79,3 +79,34 @@ def test_unknown_weight_unit_fails_closed() -> None:
             source_url="https://dng-api.invesco.com/x",
             content_type="application/json",
         )
+
+
+def _raw(holdings: list[dict]) -> bytes:
+    return json.dumps({"effectiveDate": "2026-11-27", "holdings": holdings}).encode("utf-8")
+
+
+def test_zero_unit_null_weight_placeholder_is_skipped() -> None:
+    # Regression: 2026-11-27 payload added "USD Pending Dividends" (units=0, weight=null).
+    parsed = parse_official_invesco_holdings_payload(
+        raw_payload=_raw([
+            {"ticker": "AAA", "issuerName": "A", "units": 10, "percentageOfTotalNetAssets": 60.0},
+            {"ticker": "BBB", "issuerName": "B", "units": 5, "percentageOfTotalNetAssets": 40.0},
+            {"ticker": "USDPDV", "issuerName": "USD Pending Dividends", "units": 0,
+             "percentageOfTotalNetAssets": None},
+        ]),
+        source_url="https://dng-api.invesco.com/x",
+    )
+    assert list(parsed.frame["raw_symbol"]) == ["AAA", "BBB"]
+    assert parsed.parser_diagnostics["skipped_zero_unit_placeholders"] == ["USDPDV"]
+    assert abs(parsed.frame["normalized_weight"].sum() - 1.0) < 1e-12
+
+
+def test_null_weight_with_nonzero_units_still_fails_closed() -> None:
+    with pytest.raises(InvescoHoldingsParseError, match="weight_unit_unresolved"):
+        parse_official_invesco_holdings_payload(
+            raw_payload=_raw([
+                {"ticker": "AAA", "units": 10, "percentageOfTotalNetAssets": 100.0},
+                {"ticker": "BBB", "units": 5, "percentageOfTotalNetAssets": None},
+            ]),
+            source_url="https://dng-api.invesco.com/x",
+        )

@@ -231,3 +231,15 @@ def test_weight_unit_unresolved_fails_normalization() -> None:
 
     with pytest.raises(NamespaceNormalizationError, match="weight_unit_unresolved"):
         normalize_holdings_namespace(raw, master())
+
+
+def test_future_and_contra_share_cusip_only_non_equity_dupes_aggregate() -> None:
+    from qqq_cycle.data_contracts.instrument_namespace import _non_equity_duplicate_mask
+
+    frame = pd.DataFrame(
+        {
+            "instrument_id": ["CUSIP:NQZ6", "CUSIP:NQZ6", "CUSIP:AAA", "CUSIP:AAA", "CUSIP:BBB", ""],
+            "asset_class": ["index future", "index future", "equity", "equity", "equity", "cash"],
+        }
+    )
+    assert list(_non_equity_duplicate_mask(frame)) == [True, True, False, False, False, False]

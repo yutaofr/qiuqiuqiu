@@ -57,6 +57,11 @@ def _base_env() -> dict:
     env["DISCORD_WEBHOOK_URL"] = "https://discord-test.invalid/webhook"
     env["ALERT_WEBHOOK_URL"]   = "https://alert-test.invalid/webhook"
     env["AGY_CMD"] = "/bin/false"   # individual tests override with mock_agy
+    # These tests exercise orchestration wiring against whatever Phase 14/15
+    # artifacts the checkout holds, so they opt out of the week_end freshness
+    # guard explicitly. TestStaleUpstreamGuard covers the guard itself.
+    env["WEEKLY_ALLOW_STALE_UPSTREAM"] = "1"
+    env.pop("WEEKLY_RUN_UPSTREAM", None)  # never hit the network from tests
     return env
 
 
@@ -352,3 +357,23 @@ class TestAuditStage:
         })
         log = _read_log(tmp_path)
         assert "stage=audit" not in log
+
+
+# ── Stale upstream guard ───────────────────────────────────────────────────────
+
+class TestStaleUpstreamGuard:
+    def test_stale_snapshot_blocks_digest(self, tmp_path):
+        # The checkout's Phase 14 latest never covers this far-future week.
+        week = "2099-01-02"
+        env = _base_env()
+        env.pop("WEEKLY_ALLOW_STALE_UPSTREAM")
+        result = subprocess.run(
+            ["bash", str(SCRIPT), "--week-end", week, "--output-dir", str(tmp_path), "--dry-run"],
+            env=env, capture_output=True, text=True, timeout=180, cwd=str(REPO),
+        )
+        assert result.returncode == 1, result.stderr
+        status = json.loads((tmp_path / week / "run_status.json").read_text())
+        assert status["success"] is False
+        assert status["stage"] == "stale_upstream"
+        # Dry-run must never send the Discord alert.
+        assert not (tmp_path / week / "notified_error_stale_upstream.ok").exists()

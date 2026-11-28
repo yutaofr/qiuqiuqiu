@@ -1,4 +1,5 @@
 from __future__ import annotations
+import pytest
 
 import pandas as pd
 
@@ -133,3 +134,32 @@ def test_strict_gate_passes_on_valid_strict_store_contents(tmp_path) -> None:
 
     assert gate.passed is True
     assert gate.reason == "strict_store_valid"
+
+
+def test_strict_store_rows_carry_pit_reader_columns_and_net_duplicates(tmp_path) -> None:
+    frame = pd.concat(
+        [
+            normalized(),
+            pd.DataFrame(
+                [
+                    {"instrument_id": "CUSIP:NQZ6", "normalized_weight": 0.0013},
+                    {"instrument_id": "CUSIP:NQZ6", "normalized_weight": -0.0013},
+                ]
+            ),
+        ],
+        ignore_index=True,
+    )
+    result = write_backfill_stores(
+        normalized_holdings=frame,
+        decision=decision("strict_recovery"),
+        week_end="2026-11-27",
+        store_root=tmp_path,
+    )
+    cons = pd.read_csv(result.strict_constituents_path)
+    wts = pd.read_csv(result.strict_weights_path)
+    for f in (cons, wts):
+        assert {"trade_date", "ticker", "asof_timestamp", "instrument_id"}.issubset(f.columns)
+        assert set(f["trade_date"]) == {"2026-11-27"}
+        assert set(f["asof_timestamp"]) == {"2026-11-27T16:00:00"}
+        assert not f["instrument_id"].duplicated().any()
+    assert wts.loc[wts.instrument_id == "CUSIP:NQZ6", "weight"].iloc[0] == pytest.approx(0.0)

@@ -170,8 +170,12 @@ def _base_env() -> dict:
     env["PYTHONPATH"] = f"{REPO}:{existing}" if existing else str(REPO)
     env["PYTHON_BIN"] = sys.executable
     for k in ("AGY_CMD", "CODEX_CMD", "WEEKLY_AI_ENGINE",
-              "DISCORD_WEBHOOK_URL", "ALERT_WEBHOOK_URL", "MOCK_CODEX_MODE"):
+              "DISCORD_WEBHOOK_URL", "ALERT_WEBHOOK_URL", "MOCK_CODEX_MODE",
+              "WEEKLY_RUN_UPSTREAM"):
         env.pop(k, None)
+    # Orchestration wiring tests run against the checkout's Phase 14/15 artifacts,
+    # so they opt out of the week_end freshness guard (covered elsewhere).
+    env["WEEKLY_ALLOW_STALE_UPSTREAM"] = "1"
     return env
 
 

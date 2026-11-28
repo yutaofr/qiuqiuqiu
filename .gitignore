@@ -221,3 +221,8 @@ __marimo__/
 # Project specific
 scratch/
 .temp/
+.canary/
+.DS_Store
+stores/strict/production_ledgers/
+stores/strict/tmp_all_*.csv
+captures/*_raw.html

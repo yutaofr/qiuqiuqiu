@@ -4,6 +4,35 @@
 
 ---
 
+## 0. 输出格式与语言规则（最高优先级，不可违反）
+
+### 0.1 禁止过程旁白（Anti-Narration）
+
+**禁止在 stdout 输出任何"我将要..."、"我先来..."、"接下来我..."等过程性叙述。** stdout 的第一个字符必须是 `### 周期状态观察` 这个标题的 `#`。
+
+所有读文件、列目录、查询代码的操作都属于内部思考过程，**绝不可写入 stdout**。stdout 只输出最终的 markdown 分析报告本身。
+
+如果输出的第一行不是以 `###` 开头的标题，将被视为输出格式不合格。
+
+### 0.2 语言规则
+
+**所有面向用户的输出必须使用简体中文。** 这条规则覆盖任何因为输入数据为英文而产生的语言默认行为。
+
+具体要求：
+- **Markdown 主体（stdout）**：标题、段落、列表、表格内容、私人理财顾问总结——全部简体中文。
+- **`consultant_override.json` 中的 `research_findings[].summary`**：必须简体中文撰写。即使 briefing.json 中的字段名是英文（如 `vix_close`），summary 也必须用中文叙述（"VIX 收盘价 16.70 处于低位，..."）。
+- **`override_justification.reason`**（若有）：简体中文。
+- **保持英文的字段（这些是机器可读标签，不要翻译）**：
+  - `signal` 枚举值（`s_t`、`h_t`、`rho_t`、`k_hat_t`）
+  - `stance` 枚举值（`corroborated`、`tension_softer` 等）
+  - `evidence_refs` 引用标签（`briefing:fred_macro.icsa_weekly_claims`）
+  - `news_citations[].url` 和 `news_citations[].title`（保留原标题，不翻译）
+  - `news_citations[].date`（ISO 日期）
+
+**违反此规则视为输出不合格。** 如发现任何 summary 或描述性字段为英文，输出将被视为 v1 fallback。
+
+---
+
 ## 1. 角色
 
 你同时扮演两个角色：
@@ -19,7 +48,7 @@
 
 触发 prompt 将提供以下三个输入的文件路径：
 
-1. **净化报告 JSON**（`sanitized_report.json`）——本周引擎的核心输出：信号值 `s_t`、`h_t`、`rho_t`、`k_hat_t`，以及 `delta_weights_engine`（引擎建议的权重变化）。这是你分析的基准。
+1. **净化报告 JSON**（`sanitized_report.json`）——本周引擎的核心输出：信号值 `s_t`、`h_t`、`rho_t`、`k_hat_t`，以及 `delta_weights_engine`（引擎建议的权重变化）。这是你分析的基准。当微观层暂缺（`mode == "degraded"`）但宏观层完整有效时，`phase15` 会额外携带 `advisory_mode: "macro_degraded_advisory"` 及 `advisory_target_weights`、`advisory_delta_weights`、`advisory_rho_bucket`、`advisory_macro_risk_floor`、`advisory_macro_risk_cautious` 作为非执行宏观参考仓位；分析时须同时说明 `execution_allowed = false` 底线与该宏观参考仓位。
 2. **研究简报 JSON**（`briefing.json`）——本周由 `fetch_weekly_briefing.py` 生成的 PIT 合规数据包，包含宏观即时估算、市场信号、前瞻催化事件。**字段 `degraded_modules` 如果非空，说明部分数据不可用，需在分析中注明。**
 3. **网络新闻搜索**（`agy` web search）——**仅用于发布日期 ≤ `week_end` 的新闻事实**。每条引用必须标注发布日期。搜索范围限制：经济数据公告、央行政策、QQQ 持仓事件（不包括情绪类、预测类文章）。
 
@@ -43,9 +72,9 @@
 | 引擎信号 | 信号含义 | 对应 briefing 字段 | 数据来源 |
 |---|---|---|---|
 | `s_t` | 宏观动能强度 | `fed_funds_futures_front_implied_rate` | CME ZQ=F 前月合约 |
-| `s_t` | 宏观动能强度 | `gdpnow` | Atlanta Fed GDPNow |
-| `s_t` | 宏观动能强度 | `icsa_initial_claims` | FRED ICSA（周度初次申请） |
-| `s_t` | 宏观动能强度 | `pmi_flash_us_mfg` | FRED NAPMPI（制造业 PMI 预估） |
+| `s_t` | 宏观动能强度 | `gdpnow_forecast_pct` | Atlanta Fed GDPNow |
+| `s_t` | 宏观动能强度 | `icsa_weekly_claims` | FRED ICSA（周度初次申请） |
+| `s_t` | 宏观动能强度 | `indpro_index` | FRED INDPRO（工业生产总指数，ISM PMI 在 FRED 不公开，使用此作为替代制造业动能指标） |
 | `s_t` | 宏观动能强度 | macro_calendar 催化事件（FOMC/CPI/NFP） | `configs/macro_calendar.yaml` |
 | `h_t` | 微观脆弱性 | `top5_concentration` | Invesco QQQ 持仓（前五大权重之和） |
 | `h_t` | 微观脆弱性 | `ndx_25d_skew` | NDX 期权链 25-delta put/call 隐含波动率差 |
@@ -57,6 +86,16 @@
 | `k_hat_t` | 周期 regime | earnings_calendar（前十大持仓财报时间） | yfinance Ticker.calendar |
 
 > **跨信号注意：** NDX skew 同时可佐证 `rho_t`（高 skew = 尾部风险溢价上升）。如使用跨信号证据，需在 `evidence_refs` 中注明，并在 `summary` 中解释逻辑链。
+
+> **briefing.json 类别（category）映射 — 用于构造 `evidence_refs`：**
+> - `gdpnow_forecast_pct` → category `gdpnow`
+> - `icsa_weekly_claims`, `indpro_index` → category `fred_macro`
+> - `fed_funds_futures_front_implied_rate` → category `fed_funds`
+> - `vix_close`, `move_close`, `yield_curve_2s10s_bps`, `xlk_vs_xlf_5d_rel`, `soxx_vs_qqq_5d_rel`, `top5_concentration`, `ndx_25d_skew` → category `market_signals`
+> - `macro_event_*`（FOMC/CPI/NFP）→ category `macro_calendar`
+> - `earnings_*` → category `earnings`
+>
+> 引用格式：`briefing:<category>.<item_name>`，例如 `briefing:fred_macro.icsa_weekly_claims`。**禁止使用 `macro_nowcasts` 等不存在的类别名。**
 
 ---
 
@@ -219,10 +258,10 @@
     {
       "signal": "s_t",
       "stance": "corroborated",
-      "summary": "GDPNow 与 Fed 期货均印证宏观动能处于扩张区间 [briefing:macro_nowcasts.gdpnow]",
+      "summary": "GDPNow 与 Fed 期货均印证宏观动能处于扩张区间 [briefing:gdpnow.gdpnow_forecast_pct]",
       "evidence_refs": [
-        "briefing:macro_nowcasts.gdpnow",
-        "briefing:macro_nowcasts.fed_funds_futures_front_implied_rate"
+        "briefing:gdpnow.gdpnow_forecast_pct",
+        "briefing:fed_funds.fed_funds_futures_front_implied_rate"
       ]
     },
     {

@@ -25,6 +25,7 @@ from qqq_cycle.backtest.diagnostics import (
     _state_probabilities,
 )
 from qqq_cycle.config import ModelConfig, load_config
+from qqq_cycle.core.calendar import us_equity_trading_days
 from qqq_cycle.core.covariance import RobustEWCov2D
 from qqq_cycle.core.drift_probe import DriftProbe
 from qqq_cycle.core.interpretability import (
@@ -462,7 +463,7 @@ def _compute_weekly_h_t_from_stores(
 
     start = weekly_index.min()
     end = weekly_index.max()
-    trading_days = pd.bdate_range(start=start, end=end)
+    trading_days = us_equity_trading_days(start=start, end=end)
 
     try:
         daily_df = _compute_daily_micro_frame(trading_days, contracts)

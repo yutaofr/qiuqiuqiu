@@ -49,6 +49,43 @@ class ConstituentStore:
         raise DataNotAvailableError("constituent store is not configured")
 
 
+EQUITY_ASSET_CLASSES = frozenset(
+    {
+        "",
+        "equity",
+        "common stock",
+        "ordinary shares",
+        "new york registry shares",
+        "depository receipt",
+        "depositary receipt",
+        "american depository receipt",
+        "american depository receipt - ny",
+        "american depositary receipt",
+        "adr",
+    }
+)
+_EQUITY_ASSET_CLASS_PREFIXES = (
+    "american depository receipt",
+    "american depositary receipt",
+    "depository receipt",
+    "depositary receipt",
+)
+NON_EQUITY_PLACEHOLDER_IDS = frozenset(
+    {"CUSIP:CASHUSD00", "CUSIP:USDMTM", "CUSIP:FUTPLGCSH"}
+)
+
+
+def is_equity_asset_class(value: object) -> bool:
+    """Return True if `value` represents an equity/ADR holding class."""
+
+    if value is None or (isinstance(value, float) and pd.isna(value)):
+        return True
+    cleaned = str(value).strip().lower()
+    if cleaned in EQUITY_ASSET_CLASSES:
+        return True
+    return any(cleaned.startswith(prefix) for prefix in _EQUITY_ASSET_CLASS_PREFIXES)
+
+
 class CsvConstituentStore(ConstituentStore):
     """CSV-backed constituent store with strict as-of semantics.
 
@@ -73,11 +110,21 @@ class CsvConstituentStore(ConstituentStore):
     rolling windows for 20-60 trading days after the rename.
     """
 
-    def __init__(self, path: Path) -> None:
+    _EQUITY_ASSET_CLASSES = EQUITY_ASSET_CLASSES
+    _NON_EQUITY_PLACEHOLDER_IDS = NON_EQUITY_PLACEHOLDER_IDS
+
+    def __init__(self, path: Path, *, exclude_non_equity: bool = True) -> None:
         df = pd.read_csv(path)
         df["trade_date"] = pd.to_datetime(df["trade_date"]).dt.normalize()
         df["asof_timestamp"] = pd.to_datetime(df["asof_timestamp"], utc=False)
-        df["ticker"] = df["ticker"].str.strip().str.upper()
+        df = df.loc[df["ticker"].notna()].copy()
+        df["ticker"] = df["ticker"].astype(str).str.strip().str.upper()
+        df = df.loc[df["ticker"].ne("")].reset_index(drop=True)
+        if exclude_non_equity:
+            keep = ~df["ticker"].isin(self._NON_EQUITY_PLACEHOLDER_IDS)
+            if "asset_class" in df.columns:
+                keep = keep & df["asset_class"].map(is_equity_asset_class)
+            df = df.loc[keep].reset_index(drop=True)
         self._df = df
 
     def get_snapshot(

@@ -91,6 +91,6 @@ def test_ndx_25d_skew_item_or_degraded_gracefully(monkeypatch):
     # Source must remain ok even if skew is missing (per plan: per-item failure ok)
     assert src.status == "ok"
     # If skew was computed it should be a valid number
-    skew_items = [i for i in src.items if i.name == "ndx_25d_skew_iv"]
+    skew_items = [i for i in src.items if i.name == "ndx_25d_skew"]
     if skew_items:
         assert isinstance(skew_items[0].value, float)
