@@ -1,0 +1,50 @@
+{
+  "week_end": "2026-05-15",
+  "as_of_utc": "2026-05-15T21:00:00Z",
+  "fetcher_version": "0.1.0",
+  "sources": {
+    "market_signals": {
+      "status": "ok",
+      "items": [
+        {
+          "name": "vix_close",
+          "value": 14.5,
+          "as_of": "2026-05-15",
+          "source_url": "https://finance.yahoo.com/quote/^VIX/",
+          "confidence": "high",
+          "engine_corresponds_to": "rho_t"
+        },
+        {
+          "name": "top5_concentration",
+          "value": 0.44,
+          "as_of": "2026-05-15",
+          "source_url": "https://finance.yahoo.com/quote/QQQ/",
+          "confidence": "high",
+          "engine_corresponds_to": "h_t"
+        },
+        {
+          "name": "ndx_25d_skew",
+          "value": -0.06,
+          "as_of": "2026-05-15",
+          "source_url": "https://finance.yahoo.com/quote/QQQ/",
+          "confidence": "medium",
+          "engine_corresponds_to": "h_t"
+        }
+      ]
+    },
+    "macro_nowcasts": {
+      "status": "ok",
+      "items": [
+        {
+          "name": "gdpnow",
+          "value": 3.8,
+          "as_of": "2026-05-15",
+          "source_url": "https://www.atlantafed.org/cqer/research/gdpnow",
+          "confidence": "high",
+          "engine_corresponds_to": "s_t"
+        }
+      ]
+    }
+  },
+  "manifest_sha256": "b49a6b0d7b3b4bf51dbbb47bde07bd6a762a656f0179b3ddc90c7ffebdce8185"
+}

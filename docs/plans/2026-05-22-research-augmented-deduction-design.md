@@ -175,7 +175,7 @@ Override block deliberately placed **above** the validation table — it's the m
 
 ### 5.4 Citation Rules
 
-- Briefing items: `[briefing:macro_nowcasts.pmi_flash_us_mfg]` — deterministic, internal.
+- Briefing items: `[briefing:fred_macro.indpro_index]` — deterministic, internal. Category names match the briefing.json `sources` keys (`gdpnow`, `fred_macro`, `fed_funds`, `market_signals`, `macro_calendar`, `earnings`).
 - News from web: `[news:<publisher>,<YYYY-MM-DD>,"<claim>"]`. Publish date `> week_end` → automatic rejection.
 - Hallucination prevention: any sentence asserting a market fact without a citation tag is a prompt violation.
 

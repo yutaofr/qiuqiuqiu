@@ -1,20 +1,32 @@
 {
+  "advisory_delta_weights": {
+    "BIL": 0.0,
+    "QQQ": 0.0
+  },
+  "advisory_macro_risk_cautious": 0.37500037507961315,
+  "advisory_macro_risk_floor": 6.001273810118946e-07,
+  "advisory_mode": "macro_degraded_advisory",
+  "advisory_rho_bucket": "risk_mid",
+  "advisory_target_weights": {
+    "BIL": 0.4,
+    "QQQ": 0.6
+  },
   "broker_submission_allowed": false,
   "estimated_commission": 0.0,
-  "estimated_slippage_cost": 0.39960059910134793,
-  "estimated_total_cost": 0.39960059910134793,
-  "estimated_turnover": 0.4,
-  "execution_allowed": true,
+  "estimated_slippage_cost": 0.0,
+  "estimated_total_cost": 0.0,
+  "estimated_turnover": 0.0,
+  "execution_allowed": false,
   "known_limitations": [
     "discrete_bucket_turnover_risk"
   ],
-  "orders_count": 2,
+  "orders_count": 0,
   "paper_only": true,
-  "phase14_snapshot_hash": "",
-  "reason": "orders_generated",
-  "rebalance_required": true,
-  "report_sha256": "663d2c9f904c95a63b9e24dad4d4f5a7c06cbf84e18f54d806d82631318c41ce",
-  "signal_eligible": true,
-  "target_generation_mode": "policy_bucket_mapping",
-  "week_end": "2026-05-01"
+  "phase14_snapshot_hash": "93a2f14c4636d6c63f4240a9eb50adca0dce27f7e6db1438edc96afd024b0182",
+  "reason": "not_strict_mode",
+  "rebalance_required": false,
+  "report_sha256": "8c60bd3402c497e3715db97e81e099803c128fbe94958207a1d831f8edc683b1",
+  "signal_eligible": false,
+  "target_generation_mode": "hold_prior_or_policy_default",
+  "week_end": "2026-11-27"
 }

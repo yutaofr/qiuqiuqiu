@@ -1,0 +1,13 @@
+{
+  "agy_output": "/Users/weizhang/w/cycle-monitor-workspace/qiuqiuqiu/.temp/weekly/20261030T212905Z-78511/agy_insight.md",
+  "agy_trigger_path": "/Users/weizhang/w/cycle-monitor-workspace/qiuqiuqiu/.temp/weekly/20261030T212905Z-78511/agy_trigger.md",
+  "dry_run": false,
+  "message": "fallback notification failed after agy failure",
+  "report_json": "/Users/weizhang/w/cycle-monitor-workspace/qiuqiuqiu/.temp/weekly/20261030T212905Z-78511/weekly_report.json",
+  "run_dir": "/Users/weizhang/w/cycle-monitor-workspace/qiuqiuqiu/.temp/weekly/20261030T212905Z-78511",
+  "run_id": "20261030T212905Z-78511",
+  "sanitized_json": "/Users/weizhang/w/cycle-monitor-workspace/qiuqiuqiu/.temp/weekly/20261030T212905Z-78511/weekly_report_sanitized.json",
+  "stage": "agy",
+  "success": false,
+  "week_end": "2026-10-30"
+}

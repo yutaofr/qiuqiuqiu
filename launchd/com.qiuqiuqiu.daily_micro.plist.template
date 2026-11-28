@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.qiuqiuqiu.daily_micro</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>/ABSOLUTE/PATH/TO/qiuqiuqiu/scripts/run_daily_micro_capture.sh</string>
+  </array>
+
+  <!--
+    Runs Mon-Thu post-US-close (Europe/Paris 23:30 = 17:30 ET, 1.5h after NYSE/NASDAQ
+    close and well before the next-day 12:00 ET SLA cutoff). Friday's final holdings
+    refresh is captured by com.qiuqiuqiu.weekly on Saturday 09:00 ET so Friday 17:30 ET
+    does not preempt Friday's capture with Thursday-effective holdings. Skips US market
+    holidays automatically via qqq_cycle.core.calendar.is_us_equity_market_holiday.
+  -->
+  <key>StartCalendarInterval</key>
+  <array>
+    <dict>
+      <key>Weekday</key>
+      <integer>1</integer>
+      <key>Hour</key>
+      <integer>23</integer>
+      <key>Minute</key>
+      <integer>30</integer>
+    </dict>
+    <dict>
+      <key>Weekday</key>
+      <integer>2</integer>
+      <key>Hour</key>
+      <integer>23</integer>
+      <key>Minute</key>
+      <integer>30</integer>
+    </dict>
+    <dict>
+      <key>Weekday</key>
+      <integer>3</integer>
+      <key>Hour</key>
+      <integer>23</integer>
+      <key>Minute</key>
+      <integer>30</integer>
+    </dict>
+    <dict>
+      <key>Weekday</key>
+      <integer>4</integer>
+      <key>Hour</key>
+      <integer>23</integer>
+      <key>Minute</key>
+      <integer>30</integer>
+    </dict>
+  </array>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PYTHON_BIN</key>
+    <string>/ABSOLUTE/PATH/TO/python3-with-project-deps</string>
+    <key>UPSTREAM_AUTO_EXTEND_MASTER</key>
+    <string>1</string>
+  </dict>
+
+  <key>StandardOutPath</key>
+  <string>/ABSOLUTE/PATH/TO/qiuqiuqiu/logs/launchd/daily_micro.out.log</string>
+  <key>StandardErrorPath</key>
+  <string>/ABSOLUTE/PATH/TO/qiuqiuqiu/logs/launchd/daily_micro.err.log</string>
+
+  <key>RunAtLoad</key>
+  <false/>
+  <key>KeepAlive</key>
+  <false/>
+</dict>
+</plist>

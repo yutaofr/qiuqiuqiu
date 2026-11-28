@@ -15,6 +15,7 @@ from qqq_cycle.ops.alerts import (
     build_alert_log,
     compute_operational_asof,
     format_operational_sla_cutoff,
+    is_early_newer_published,
     normalize_operational_now,
     required_operational_week_end,
 )
@@ -59,7 +60,13 @@ def build_ops_status_summary(
         if not latest_view.empty
         else None
     )
-    snapshot_row = required_snapshot if required_snapshot is not None else latest_snapshot
+    latest_week = str(latest_snapshot["week_end"]) if latest_snapshot is not None else None
+    early_newer_published = is_early_newer_published(latest_week, required_week_end)
+    snapshot_row = (
+        latest_snapshot
+        if early_newer_published
+        else (required_snapshot if required_snapshot is not None else latest_snapshot)
+    )
     snapshot_payload = snapshot_row["payload"] if snapshot_row is not None else {}
 
     signal_validity = _category_status(alert_log, "signal_validity")
@@ -75,7 +82,13 @@ def build_ops_status_summary(
     )
 
     runbook_refs = sorted(set(alert_log["runbook_section"].tolist())) if not alert_log.empty else ["§1.1"]
-    freshness_summary = _freshness_summary(snapshot_payload, required_snapshot, model_config, required_week_end)
+    freshness_target_row = snapshot_row if (required_snapshot is not None or early_newer_published) else None
+    freshness_summary = _freshness_summary(
+        snapshot_payload,
+        freshness_target_row,
+        model_config,
+        str(freshness_target_row["week_end"]) if freshness_target_row is not None else required_week_end,
+    )
     degraded_or_block_reasons = _collect_reasons(snapshot_payload, alert_log)
     top_reason = degraded_or_block_reasons[0] if degraded_or_block_reasons else "none"
 

@@ -515,7 +515,43 @@ if [[ -f "$WEEK_DIR/sent_discord.ok" && $RESEND == false && $RERUN == false ]]; 
   exit 0
 fi
 
-if ! "$PYTHON_BIN" "$SCRIPT_ROOT/src/main.py" --week-end "$WEEK_END" --output "$REPORT_JSON" >>"$LOG" 2>&1; then
+# Upstream refresh (live pipeline -> Phase 14 -> Phase 15). Opt-in so tests and
+# dry-runs never hit the network; the launchd plist sets WEEKLY_RUN_UPSTREAM=1.
+# A failure is logged and the stale-upstream guard below decides what is sent.
+if [[ "${WEEKLY_RUN_UPSTREAM:-0}" == "1" ]] && ! $DRY_RUN; then
+  UPSTREAM_LOG="$WORK_ROOT/logs/upstream/$RUN_ID.log"
+  mkdir -p "$(dirname "$UPSTREAM_LOG")"
+  if PYTHON_BIN="$PYTHON_BIN" bash "$SCRIPT_ROOT/scripts/run_weekly_upstream.sh" --week-end "$WEEK_END" >"$UPSTREAM_LOG" 2>&1; then
+    log "stage=upstream status=success path=$UPSTREAM_LOG"
+  else
+    log "stage=upstream status=failed path=$UPSTREAM_LOG"
+    UPSTREAM_FAILED=true
+  fi
+fi
+
+main_rc=0
+if ${UPSTREAM_FAILED:-false}; then
+  main_rc=3   # treat a failed refresh as stale, even if older artifacts happen to match
+else
+  "$PYTHON_BIN" "$SCRIPT_ROOT/src/main.py" --week-end "$WEEK_END" --output "$REPORT_JSON" >>"$LOG" 2>&1 || main_rc=$?
+fi
+if [[ $main_rc -eq 3 ]]; then
+  # Upstream Phase 14/15 artifacts do not cover WEEK_END. Never ship another
+  # week's snapshot as this week's digest: alert once per week, then fail.
+  STALE_MESSAGE="[BLOCK] Upstream stale: Phase 14/15 snapshot does not cover week_end=$WEEK_END. Digest withheld; refresh live pipeline + Phase 14/15 first."
+  if ! $DRY_RUN && [[ ! -f "$WEEK_DIR/notified_error_stale_upstream.ok" ]]; then
+    STALE_JSON="$RUN_DIR/stale_upstream_status.json"
+    printf '{"week_end": "%s", "phase14": {}, "phase15": {}}\n' "$WEEK_END" >"$STALE_JSON"
+    if "$PYTHON_BIN" "$SCRIPT_ROOT/src/output/send_insight.py" --mode fallback_error --stage stale_upstream \
+          --validated-json "$STALE_JSON" --message "$STALE_MESSAGE" >>"$LOG" 2>&1; then
+      write_marker_atomic "$WEEK_DIR/notified_error_stale_upstream.ok"
+      log "stage=stale_upstream_notify path=$WEEK_DIR/notified_error_stale_upstream.ok"
+    else
+      log "stage=stale_upstream_notify status=failed"
+    fi
+  fi
+  fail_with_status "stale_upstream" "$STALE_MESSAGE"
+elif [[ $main_rc -ne 0 ]]; then
   fail_with_status "main_report" "weekly report generation failed"
 fi
 log "stage=main_report path=$REPORT_JSON"

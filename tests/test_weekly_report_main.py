@@ -104,3 +104,73 @@ def test_main_missing_phase15_summary_fails_cleanly(tmp_path: Path) -> None:
     assert result.returncode != 0
     assert not output_path.exists()
     assert "scripts/run_phase15_sandbox.py" in result.stderr
+
+
+def _run_main(tmp_path: Path, week_end: str, env_extra: dict | None = None) -> subprocess.CompletedProcess:
+    import os
+
+    env = {k: v for k, v in os.environ.items() if k != "WEEKLY_ALLOW_STALE_UPSTREAM"}
+    env.update(env_extra or {})
+    return subprocess.run(
+        [sys.executable, str(ROOT / "src" / "main.py"), "--week-end", week_end,
+         "--output", str(tmp_path / "weekly_report.json")],
+        cwd=tmp_path, check=False, capture_output=True, text=True, env=env,
+    )
+
+
+def test_main_refuses_stale_phase14_snapshot(tmp_path: Path) -> None:
+    # Regression: 2026-11-27 digest silently reused the 2026-05-01 snapshot.
+    _write_phase14_snapshot(tmp_path, week_end="2026-05-01")
+    _write_phase15_summary(tmp_path, week_end="2026-11-27")
+
+    result = _run_main(tmp_path, "2026-11-27")
+
+    assert result.returncode == 3, result.stderr
+    assert not (tmp_path / "weekly_report.json").exists()
+    assert "stale upstream: phase14" in result.stderr
+    assert "2026-05-01" in result.stderr
+
+
+def test_main_refuses_future_phase14_snapshot(tmp_path: Path) -> None:
+    # Using a newer snapshot for an older week would be look-ahead.
+    _write_phase14_snapshot(tmp_path, week_end="2026-11-27")
+    _write_phase15_summary(tmp_path, week_end="2026-05-01")
+
+    result = _run_main(tmp_path, "2026-05-01")
+
+    assert result.returncode == 3, result.stderr
+    assert "stale upstream: phase14" in result.stderr
+
+
+def test_main_refuses_stale_phase15_summary(tmp_path: Path) -> None:
+    _write_phase14_snapshot(tmp_path, week_end="2026-11-27")
+    _write_phase15_summary(tmp_path, week_end="2026-05-01")
+
+    result = _run_main(tmp_path, "2026-11-27")
+
+    assert result.returncode == 3, result.stderr
+    assert "stale upstream: phase15" in result.stderr
+
+
+def test_main_uses_history_snapshot_for_requested_week(tmp_path: Path) -> None:
+    _write_phase14_snapshot(tmp_path, week_end="2026-11-27")
+    _write_phase15_summary(tmp_path, week_end="2026-11-20")
+    hist = tmp_path / "outputs" / "phase14" / "history"
+    hist.mkdir(parents=True)
+    (hist / "cycle_snapshot_2026-11-20__run_2026-11-21T00-00-00Z.json").write_text(
+        json.dumps({"week_end": "2026-11-20", "mode": "strict"}), encoding="utf-8")
+
+    result = _run_main(tmp_path, "2026-11-20")
+
+    assert result.returncode == 0, result.stderr
+    payload = json.loads((tmp_path / "weekly_report.json").read_text(encoding="utf-8"))
+    assert "cycle_snapshot_2026-11-20__run_" in payload["phase14"]["snapshot_path"]
+
+
+def test_main_allow_stale_env_restores_legacy_fallback(tmp_path: Path) -> None:
+    _write_phase14_snapshot(tmp_path, week_end="2026-05-01")
+    _write_phase15_summary(tmp_path, week_end="2026-05-01")
+
+    result = _run_main(tmp_path, "2026-11-27", {"WEEKLY_ALLOW_STALE_UPSTREAM": "1"})
+
+    assert result.returncode == 0, result.stderr

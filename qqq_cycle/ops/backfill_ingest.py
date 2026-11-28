@@ -176,10 +176,39 @@ def write_backfill_stores(
     if set(weights_cols) != {"instrument_id", "normalized_weight"}:
         raise ValueError("normalized holdings missing weight columns for store write")
 
-    normalized_holdings.loc[:, constituents_cols].drop_duplicates().to_csv(
-        target_constituents, index=False
+    # Filter out unresolved / empty instrument_id rows so they never inject
+    # NaN/"NAN" tickers into strict or backfill stores.
+    id_series = normalized_holdings["instrument_id"]
+    resolved_mask = id_series.notna() & id_series.astype(str).str.strip().ne("")
+    if "normalization_status" in normalized_holdings.columns:
+        resolved_mask = resolved_mask & (
+            normalized_holdings["normalization_status"].fillna("").astype(str) != "unresolved"
+        )
+    resolved_holdings = normalized_holdings.loc[resolved_mask]
+
+    # PIT reader contract (CsvConstituentStore / CsvWeightStore): every row needs
+    # trade_date, ticker and asof_timestamp. asof = week_end 16:00 (market close),
+    # matching the existing strict store convention; the holdings themselves are
+    # Invesco's effectiveDate (<= week_end) captured before the SLA cutoff.
+    pit_cols = {
+        "trade_date": week_end,
+        "asof_timestamp": f"{week_end}T16:00:00",
+    }
+    constituents = (
+        resolved_holdings.loc[:, constituents_cols]
+        .drop_duplicates(subset=["instrument_id"])
+        .assign(ticker=lambda f: f["instrument_id"], **pit_cols)
     )
-    normalized_holdings.loc[:, weights_cols].to_csv(target_weights, index=False)
+    # Validation only lets duplicate instrument_ids through when aggregation is
+    # allowed (e.g. index future + contra future); net them into one row.
+    weights = (
+        resolved_holdings.loc[:, weights_cols]
+        .groupby("instrument_id", as_index=False, sort=False)["normalized_weight"]
+        .sum()
+        .assign(ticker=lambda f: f["instrument_id"], weight=lambda f: f["normalized_weight"], **pit_cols)
+    )
+    constituents.to_csv(target_constituents, index=False)
+    weights.to_csv(target_weights, index=False)
 
     return StoreWriteResult(
         strict_constituents if decision.scheme == "strict_recovery" else None,

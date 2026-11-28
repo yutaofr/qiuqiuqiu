@@ -1,0 +1,28 @@
+{
+  "week_end": "2026-04-11",
+  "generated_at_utc": "2026-04-11T21:00:00Z",
+  "system": "qiuqiuqiu",
+  "phase14": {
+    "mode": "strict",
+    "backfill_mode": "strict_recovery",
+    "strict_gate_passed": true,
+    "micro_state_frozen": false,
+    "s_t": 0.62,
+    "h_t": 0.45,
+    "rho_t": 0.38,
+    "k_hat_t": 3
+  },
+  "phase15": {
+    "paper_only": true,
+    "broker_submission_allowed": false,
+    "signal_eligible": true,
+    "execution_allowed": true,
+    "orders_count": 2,
+    "reason": "orders_generated"
+  },
+  "sanitization": {
+    "sanitized": true,
+    "removed_fields_count": 4,
+    "policy": "weekly_digest_allowlist_v1"
+  }
+}

@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import sys
 from typing import Any
@@ -27,15 +28,46 @@ def _generated_at_utc() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
+ALLOW_STALE_ENV = "WEEKLY_ALLOW_STALE_UPSTREAM"
+STALE_EXIT_CODE = 3
+
+
+class StaleUpstreamError(RuntimeError):
+    """Upstream Phase 14/15 artifacts do not cover the requested week_end.
+
+    Raised instead of silently substituting another week's snapshot, which
+    would either ship stale signals (older snapshot) or leak look-ahead
+    (newer snapshot) into the weekly digest.
+    """
+
+    def __init__(self, component: str, week_end: str, found_week_end: str | None) -> None:
+        self.component = component
+        self.week_end = week_end
+        self.found_week_end = found_week_end
+        super().__init__(
+            f"stale upstream: {component} latest week_end={found_week_end} "
+            f"!= requested week_end={week_end}; refresh the live pipeline, "
+            "Phase 14 publish/ops and Phase 15 sandbox before generating the digest"
+        )
+
+
+def _allow_stale() -> bool:
+    return os.environ.get(ALLOW_STALE_ENV, "").strip().lower() in {"1", "true", "yes"}
+
+
+def _payload_week_end(path: Path) -> str | None:
+    try:
+        value = _load_json(path).get("week_end")
+    except json.JSONDecodeError as exc:  # pragma: no cover - defensive guard.
+        raise ValueError(f"invalid upstream JSON at {path}") from exc
+    return None if value is None else str(value)
+
+
 def _resolve_phase14_snapshot(week_end: str) -> Path:
     latest = PHASE14_LATEST
-    if latest.exists():
-        try:
-            payload = _load_json(latest)
-        except json.JSONDecodeError as exc:  # pragma: no cover - defensive guard.
-            raise ValueError(f"invalid Phase 14 snapshot JSON at {latest}") from exc
-        if str(payload.get("week_end")) == week_end:
-            return latest
+    latest_week = _payload_week_end(latest) if latest.exists() else None
+    if latest_week == week_end:
+        return latest
 
     history_dir = Path("outputs/phase14/history")
     if history_dir.exists():
@@ -44,7 +76,9 @@ def _resolve_phase14_snapshot(week_end: str) -> Path:
             return matches[-1]
 
     if latest.exists():
-        return latest
+        if _allow_stale():
+            return latest
+        raise StaleUpstreamError("phase14", week_end, latest_week)
 
     raise FileNotFoundError(f"no Phase 14 snapshot found for week_end={week_end}")
 
@@ -57,9 +91,11 @@ def _resolve_phase15_summary(week_end: str) -> tuple[Path, Path]:
             "Phase 15 summary missing; run python scripts/run_phase15_sandbox.py --week-end "
             f"{week_end} first"
         )
-    if not delta_path.exists():
-         # Fallback to latest if week-end specific missing (e.g. initial run)
-         delta_path = Path("outputs/phase15/portfolio_delta_latest.json")
+    summary_week = _payload_week_end(summary_path)
+    if summary_week != week_end and not _allow_stale():
+        raise StaleUpstreamError("phase15", week_end, summary_week)
+    if not delta_path.exists() and _allow_stale():
+        delta_path = Path("outputs/phase15/portfolio_delta_latest.json")
 
     return summary_path, delta_path
 
@@ -91,6 +127,16 @@ def _phase15_section(path: Path, payload: dict[str, Any], delta_payload: dict[st
     }
     if delta_payload:
         section["delta_weights"] = delta_payload.get("delta_weights", {})
+    for advisory_key in (
+        "advisory_mode",
+        "advisory_rho_bucket",
+        "advisory_macro_risk_floor",
+        "advisory_macro_risk_cautious",
+        "advisory_target_weights",
+        "advisory_delta_weights",
+    ):
+        if advisory_key in payload and payload[advisory_key] is not None:
+            section[advisory_key] = payload[advisory_key]
     return section
 
 
@@ -134,6 +180,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         report = build_weekly_report(args.week_end)
         _write_json(args.output, report)
+    except StaleUpstreamError as exc:
+        print(str(exc), file=sys.stderr)
+        return STALE_EXIT_CODE
     except FileNotFoundError as exc:
         print(str(exc), file=sys.stderr)
         return 2

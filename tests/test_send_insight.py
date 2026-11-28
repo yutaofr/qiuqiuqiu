@@ -426,3 +426,11 @@ def test_insight_v2_missing_override_arg_fails(
     ])
 
     assert exit_code != 0
+
+
+def test_strip_preamble_to_first_h3_removes_narration_and_is_failsafe() -> None:
+    leaked = "I will read the report and summarize it.\n\n### 周期状态观察\n\n正文内容\n"
+    assert send_insight._strip_preamble_to_first_h3(leaked) == "### 周期状态观察\n\n正文内容\n"
+
+    no_h3 = "# Weekly Digest\n\nno h3 header present\n"
+    assert send_insight._strip_preamble_to_first_h3(no_h3) == no_h3

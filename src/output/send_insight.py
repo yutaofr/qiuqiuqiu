@@ -81,8 +81,31 @@ def _clean_latex(text: str) -> str:
     return text
 
 
+# Strip agy/Gemini tool-call narration that occasionally leaks above the
+# real analysis (e.g. "I will read the instructions...", "I will view...").
+# The prompts mandate the analysis starts with `### ` — anything before the
+# first H3 header is preamble we don't want in the Discord embed.
+#
+# Defense-in-depth: prompts say "do not narrate," but Gemini leaks ~10-30%
+# of the time on multi-tool flows.  This deterministic pass catches the leak.
+_H3_HEADER = re.compile(r"^###\s", re.MULTILINE)
+
+
+def _strip_preamble_to_first_h3(markdown: str) -> str:
+    """Discard everything before the first '### ' header.
+
+    If no H3 header exists, return the markdown unchanged (fail-safe — don't
+    accidentally erase the whole message when format assumptions break).
+    """
+    m = _H3_HEADER.search(markdown)
+    if m is None:
+        return markdown
+    return markdown[m.start():]
+
+
 def _build_insight_payload(markdown: str, source_path: Path) -> PreparedPayload:
-    cleaned = _clean_latex(markdown)
+    stripped = _strip_preamble_to_first_h3(markdown)
+    cleaned = _clean_latex(stripped)
     description, truncated = _truncate_description(cleaned)
     embed: dict[str, Any] = {
         "title": "Weekly Digest Insight",

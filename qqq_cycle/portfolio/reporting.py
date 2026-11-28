@@ -78,7 +78,7 @@ def build_execution_summary(
     orders: OrderSimulationResult,
 ) -> dict[str, Any]:
     known_limitations = list(dict.fromkeys(target.known_limitations))
-    return {
+    summary: dict[str, Any] = {
         "week_end": week_end,
         "phase14_snapshot_hash": str(phase14_snapshot.get("source_hash") or ""),
         "signal_eligible": signal_gate.signal_eligible,
@@ -95,6 +95,14 @@ def build_execution_summary(
         "reason": delta.reason if not delta.rebalance_required else orders.reason,
         "known_limitations": known_limitations,
     }
+    if target.advisory_mode is not None:
+        summary["advisory_mode"] = target.advisory_mode
+        summary["advisory_rho_bucket"] = target.advisory_rho_bucket
+        summary["advisory_macro_risk_floor"] = target.advisory_macro_risk_floor
+        summary["advisory_macro_risk_cautious"] = target.advisory_macro_risk_cautious
+        summary["advisory_target_weights"] = target.advisory_target_weights
+        summary["advisory_delta_weights"] = target.advisory_delta_weights
+    return summary
 
 
 def render_execution_sandbox_report(
@@ -131,6 +139,24 @@ def render_execution_sandbox_report(
             "## Delta",
             "",
             json.dumps(delta.delta_weights, sort_keys=True, ensure_ascii=True, indent=2),
+            *(
+                [
+                    "",
+                    "## Macro Degraded Advisory (Non-Executable)",
+                    "",
+                    f"- advisory_mode: {target.advisory_mode}",
+                    f"- advisory_rho_bucket: {target.advisory_rho_bucket}",
+                    f"- advisory_macro_risk_floor: {target.advisory_macro_risk_floor:.6f}",
+                    f"- advisory_macro_risk_cautious: {target.advisory_macro_risk_cautious:.6f}",
+                    "- execution_allowed: false (macro-only reference while micro layer is unavailable)",
+                    "",
+                    json.dumps(target.advisory_target_weights, sort_keys=True, ensure_ascii=True, indent=2),
+                ]
+                if target.advisory_mode is not None
+                and target.advisory_macro_risk_floor is not None
+                and target.advisory_macro_risk_cautious is not None
+                else []
+            ),
             "",
             "## Known Limitations",
             "",

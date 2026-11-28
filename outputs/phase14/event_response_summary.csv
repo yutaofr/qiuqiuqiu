@@ -1,1 +1,8 @@
 from_regime,to_regime,event_count,mean_pre_s_t,mean_post_s_t,mean_delta_s_t,mean_pre_h_t,mean_post_h_t,mean_delta_h_t,mean_pre_rho_t,mean_post_rho_t,mean_delta_rho_t
+degraded,degraded:k4,1,,0.7774141217667773,,,,,,,
+degraded:k2,degraded:k3,3,0.6379801895507018,0.7366838875366298,0.09870369798592808,,,,,,
+degraded:k3,degraded:k0,1,0.5218302349828614,0.2915286379190675,-0.23030159706379388,,,,,,
+degraded:k3,degraded:k2,2,0.8849159589675529,0.61964986725099,-0.2652660917165629,,,,,,
+degraded:k3,degraded:k4,1,0.5079177782510913,0.36852046958598983,-0.13939730866510147,,,,,,
+degraded:k4,degraded:k2,1,0.7774141217667773,0.9603969913383615,0.18298286957158427,,,,,,
+degraded:k4,degraded:k3,1,0.5213640838522571,0.3212111099448856,-0.20015297390737147,,,,,,

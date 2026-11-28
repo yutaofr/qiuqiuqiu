@@ -67,6 +67,12 @@ def _sanitize_phase15(payload: dict[str, Any]) -> tuple[dict[str, Any], int]:
         "orders_count",
         "reason",
         "delta_weights",
+        "advisory_mode",
+        "advisory_rho_bucket",
+        "advisory_macro_risk_floor",
+        "advisory_macro_risk_cautious",
+        "advisory_target_weights",
+        "advisory_delta_weights",
     )
     removed = 0
     sanitized: dict[str, Any] = {}

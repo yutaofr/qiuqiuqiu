@@ -96,6 +96,19 @@ class Phase14PublishArtifacts:
     report_latest_path: Path
 
 
+def _write_latest(path: Path, text: str) -> None:
+    """Replace a *_latest artifact without writing through a symlink.
+
+    A *_latest symlink pointing into history/ would otherwise make
+    write_text() overwrite an immutable history snapshot.
+    """
+    tmp = path.with_name(f".{path.name}.tmp")
+    tmp.write_text(text, encoding="utf-8")
+    if path.is_symlink():
+        path.unlink()
+    tmp.replace(path)
+
+
 def _canonical_json(value: Any) -> str:
     return json.dumps(value, sort_keys=True, indent=2, ensure_ascii=True, allow_nan=True)
 
@@ -315,8 +328,8 @@ def publish_cycle_snapshot(
 
     snapshot_history_path.write_text(snapshot_json, encoding="utf-8")
     report_history_path.write_text(report_markdown, encoding="utf-8")
-    snapshot_latest_path.write_text(snapshot_json, encoding="utf-8")
-    report_latest_path.write_text(report_markdown, encoding="utf-8")
+    _write_latest(snapshot_latest_path, snapshot_json)
+    _write_latest(report_latest_path, report_markdown)
 
     return Phase14PublishArtifacts(
         snapshot_history_path=snapshot_history_path,

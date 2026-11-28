@@ -95,7 +95,7 @@ CUSIP:884903808,TRI,CUSIP,NASDAQ,,884903808,,,equity,1999-03-10,,invesco_officia
 CUSIP:88160R101,TSLA,CUSIP,NASDAQ,,88160R101,,,equity,1999-03-10,,invesco_official_json,2026-04-24-capture-v1
 CUSIP:874054109,TTWO,CUSIP,NASDAQ,,874054109,,,equity,1999-03-10,,invesco_official_json,2026-04-24-capture-v1
 CUSIP:882508104,TXN,CUSIP,NASDAQ,,882508104,,,equity,1999-03-10,,invesco_official_json,2026-04-24-capture-v1
-CUSIP:CASHUSD00,USD,CUSIP,NASDAQ,,CASHUSD00,,,equity,1999-03-10,,invesco_official_json,2026-04-24-capture-v1
+CUSIP:CASHUSD00,USD,CUSIP,NASDAQ,,CASHUSD00,,,cash,1999-03-10,,invesco_official_json,2026-04-24-capture-v1
 CUSIP:92345Y106,VRSK,CUSIP,NASDAQ,,92345Y106,,,equity,1999-03-10,,invesco_official_json,2026-04-24-capture-v1
 CUSIP:92532F100,VRTX,CUSIP,NASDAQ,,92532F100,,,equity,1999-03-10,,invesco_official_json,2026-04-24-capture-v1
 CUSIP:934423104,WBD,CUSIP,NASDAQ,,934423104,,,equity,1999-03-10,,invesco_official_json,2026-04-24-capture-v1
@@ -104,3 +104,14 @@ CUSIP:958102105,WDC,CUSIP,NASDAQ,,958102105,,,equity,1999-03-10,,invesco_officia
 CUSIP:931142103,WMT,CUSIP,NASDAQ,,931142103,,,equity,1999-03-10,,invesco_official_json,2026-04-24-capture-v1
 CUSIP:98389B100,XEL,CUSIP,NASDAQ,,98389B100,,,equity,1999-03-10,,invesco_official_json,2026-04-24-capture-v1
 CUSIP:98980G102,ZS,CUSIP,NASDAQ,,98980G102,,,equity,1999-03-10,,invesco_official_json,2026-04-24-capture-v1
+CUSIP:84615Q103,SPCX,CUSIP,NASDAQ,,84615Q103,,,equity,2026-11-26,,invesco_official_json,2026-11-27-capture-v1
+CUSIP:60770K107,MRNA,CUSIP,NASDAQ,,60770K107,,,equity,2026-11-26,,invesco_official_json,2026-11-27-capture-v1
+CUSIP:43849R105,HONA,CUSIP,NASDAQ,,43849R105,,,equity,2026-11-26,,invesco_official_json,2026-11-27-capture-v1
+CUSIP:55024U109,LITE,CUSIP,NASDAQ,,55024U109,,,equity,2026-11-26,,invesco_official_json,2026-11-27-capture-v1
+CUSIP:880770102,TER,CUSIP,NASDAQ,,880770102,,,equity,2026-11-26,,invesco_official_json,2026-11-27-capture-v1
+CUSIP:04626A103,ALAB,CUSIP,NASDAQ,,04626A103,,,equity,2026-11-26,,invesco_official_json,2026-11-27-capture-v1
+CUSIP:773121108,RKLB,CUSIP,NASDAQ,,773121108,,,equity,2026-11-26,,invesco_official_json,2026-11-27-capture-v1
+CUSIP:NQZ6,NQZ6,CUSIP,NASDAQ,,NQZ6,,,index future,2026-11-26,,invesco_official_json,2026-11-27-capture-v1
+CUSIP:N97284108,NBIS,CUSIP,NASDAQ,,N97284108,,,equity,2026-11-26,,invesco_official_json,2026-11-27-capture-v1
+CUSIP:21873S108,CRWV,CUSIP,NASDAQ,,21873S108,,,equity,2026-11-26,,invesco_official_json,2026-11-27-capture-v1
+CUSIP:USDMTM,USDMTM,CUSIP,NASDAQ,,USDMTM,,,currency collateral,2026-11-26,,invesco_official_json,2026-11-27-capture-v1

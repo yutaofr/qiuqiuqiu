@@ -95,7 +95,7 @@ CUSIP:884903808,TRI,TRI,invesco_namespace_seed,1999-03-10,,equity,True
 CUSIP:88160R101,TSLA,TSLA,invesco_namespace_seed,1999-03-10,,equity,True
 CUSIP:874054109,TTWO,TTWO,invesco_namespace_seed,1999-03-10,,equity,True
 CUSIP:882508104,TXN,TXN,invesco_namespace_seed,1999-03-10,,equity,True
-CUSIP:CASHUSD00,USD,USD,invesco_namespace_seed,1999-03-10,,equity,True
+CUSIP:CASHUSD00,USD,USD,invesco_namespace_seed,1999-03-10,,cash,False
 CUSIP:92345Y106,VRSK,VRSK,invesco_namespace_seed,1999-03-10,,equity,True
 CUSIP:92532F100,VRTX,VRTX,invesco_namespace_seed,1999-03-10,,equity,True
 CUSIP:934423104,WBD,WBD,invesco_namespace_seed,1999-03-10,,equity,True
@@ -104,3 +104,14 @@ CUSIP:958102105,WDC,WDC,invesco_namespace_seed,1999-03-10,,equity,True
 CUSIP:931142103,WMT,WMT,invesco_namespace_seed,1999-03-10,,equity,True
 CUSIP:98389B100,XEL,XEL,invesco_namespace_seed,1999-03-10,,equity,True
 CUSIP:98980G102,ZS,ZS,invesco_namespace_seed,1999-03-10,,equity,True
+CUSIP:84615Q103,SPCX,SPCX,invesco_namespace_seed,2026-11-26,,equity,True
+CUSIP:60770K107,MRNA,MRNA,invesco_namespace_seed,2026-11-26,,equity,True
+CUSIP:43849R105,HONA,HONA,invesco_namespace_seed,2026-11-26,,equity,True
+CUSIP:55024U109,LITE,LITE,invesco_namespace_seed,2026-11-26,,equity,True
+CUSIP:880770102,TER,TER,invesco_namespace_seed,2026-11-26,,equity,True
+CUSIP:04626A103,ALAB,ALAB,invesco_namespace_seed,2026-11-26,,equity,True
+CUSIP:773121108,RKLB,RKLB,invesco_namespace_seed,2026-11-26,,equity,True
+CUSIP:NQZ6,NQZ6,NQZ6,invesco_namespace_seed,2026-11-26,,index future,False
+CUSIP:N97284108,NBIS,NBIS,invesco_namespace_seed,2026-11-26,,equity,True
+CUSIP:21873S108,CRWV,CRWV,invesco_namespace_seed,2026-11-26,,equity,True
+CUSIP:USDMTM,USDMTM,USDMTM,invesco_namespace_seed,2026-11-26,,currency collateral,False

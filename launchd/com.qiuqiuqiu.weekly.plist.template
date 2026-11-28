@@ -12,19 +12,34 @@
   </array>
 
   <!--
-    IMPORTANT: Launchd StartCalendarInterval uses the LOCAL MACHINE TIME.
-    Market closes at 16:00 ET. Analysis must run AFTER market close.
-    If your machine is NOT in America/New_York, you MUST convert 16:15 ET to your local time.
-    Current diagnosis suggests the machine is in UTC+2, so this should be set to Hour: 22.
+    Runs SATURDAY morning ET, local machine time. Saturday 09:00 ET is after
+    Friday closes / FRED prints / Invesco refresh, and before the runbook SLA
+    cutoff (Saturday 12:00 America/New_York). On a Europe/Paris machine use
+    15:00 local (= 09:00 ET, or 10:00 ET in the March/Oct-Nov DST-mismatch weeks).
   -->
   <key>StartCalendarInterval</key>
   <dict>
     <key>Weekday</key>
-    <integer>5</integer>
+    <integer>6</integer>
     <key>Hour</key>
-    <integer>16</integer>
-    <key>Minute</key>
     <integer>15</integer>
+    <key>Minute</key>
+    <integer>0</integer>
+  </dict>
+
+  <!--
+    Upstream refresh runs inside this job (WEEKLY_RUN_UPSTREAM=1) before the digest.
+    PYTHON_BIN must point at an interpreter with pandas/yfinance/python-dotenv:
+    launchd's default python3 (/usr/bin or Homebrew) does not have them.
+  -->
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PYTHON_BIN</key>
+    <string>/ABSOLUTE/PATH/TO/python3-with-project-deps</string>
+    <key>WEEKLY_RUN_UPSTREAM</key>
+    <string>1</string>
+    <key>UPSTREAM_AUTO_EXTEND_MASTER</key>
+    <string>1</string>
   </dict>
 
   <key>StandardOutPath</key>

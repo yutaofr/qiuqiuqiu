@@ -146,12 +146,16 @@ def validate_normalized_holdings(
     )
     resolved = frame["normalization_status"] != "unresolved"
     duplicate_scope = frame.loc[joined_required & resolved & frame["instrument_id"].astype(str).ne("")]
-    if duplicate_scope["instrument_id"].duplicated().any():
+    duplicated_rows = duplicate_scope["instrument_id"].duplicated(keep=False)
+    if duplicated_rows.any():
+        # Only the rows that actually share an instrument_id need permission
+        # to aggregate; unrelated unique holdings must not be required to
+        # carry the flag.
         allowed = (
             duplicate_scope.get("aggregation_allowed", pd.Series(False, index=duplicate_scope.index))
             .fillna(False)
             .astype(bool)
-        )
+        )[duplicated_rows]
         if not bool(allowed.all()):
             metrics = _metrics(
                 frame,

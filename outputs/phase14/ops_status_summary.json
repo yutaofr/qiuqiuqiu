@@ -1,150 +1,61 @@
 {
-  "generated_at": "2026-04-29T10:16:37.342745Z",
-  "operational_now": "2026-04-29T06:16:37.342745-04:00",
-  "required_week_end": "2026-04-24",
-  "latest_available_week_end": "2026-04-24",
-  "published_at": "2026-04-29T10:16:27Z",
+  "generated_at": "2026-11-28T14:12:30.787668Z",
+  "operational_now": "2026-11-28T09:12:30.787668-05:00",
+  "required_week_end": "2026-11-20",
+  "latest_available_week_end": "2026-11-27",
+  "published_at": "2026-11-28T11:17:59Z",
   "operational_sla_cutoff": "SAT 12:00 America/New_York",
   "current_mode": "degraded",
-  "current_status": "BLOCK",
+  "current_status": "DEGRADE",
   "signal_validity": {
-    "status": "block",
-    "reasons": [
-      "signal tuple is incomplete for the required week_end"
-    ]
+    "status": "ok",
+    "reasons": []
   },
   "execution_readiness": {
-    "status": "block",
+    "status": "degrade",
     "reasons": [
-      "constituent_store not provided; weight_store not provided; pit_engine not provided"
+      "h_t unavailable for this week: micro data window not satisfied"
     ]
   },
   "data_health": {
-    "status": "block",
-    "reasons": [
-      "constituents stale: constituent_store not provided",
-      "weights stale: weight_store not provided",
-      "pit_prices stale: pit_engine not provided",
-      "ai_gpr stale: AI_GPR last obs 2026-04-03 < week_end 2026-04-24",
-      "snapshot for week_end 2026-04-24 published at 2026-04-29T10:16:27Z after SLA cutoff 2026-04-25T16:00:00Z"
-    ]
+    "status": "ok",
+    "reasons": []
   },
   "freshness": {
-    "stale_sources": [
-      "ai_gpr",
-      "constituents",
-      "weights",
-      "pit_prices"
-    ],
-    "stale_source_count": 4,
-    "fresh_source_count": 2,
-    "published_by_sla": false
+    "stale_sources": [],
+    "stale_source_count": 0,
+    "fresh_source_count": 6,
+    "published_by_sla": true
   },
   "degraded_or_block_reasons": [
-    "controlled degraded_backfill: micro IIR state frozen",
-    "constituent_store not provided; weight_store not provided; pit_engine not provided",
-    "constituents stale: constituent_store not provided",
-    "weights stale: weight_store not provided",
-    "pit_prices stale: pit_engine not provided",
-    "signal tuple is incomplete for the required week_end",
-    "ai_gpr stale: AI_GPR last obs 2026-04-03 < week_end 2026-04-24",
-    "snapshot for week_end 2026-04-24 published at 2026-04-29T10:16:27Z after SLA cutoff 2026-04-25T16:00:00Z"
+    "h_t unavailable for this week: micro data window not satisfied"
   ],
   "current_alerts": [
     {
-      "generated_at": "2026-04-29T10:16:37.337881Z",
-      "operational_now": "2026-04-29T10:16:37.337881Z",
-      "required_week_end": "2026-04-24",
-      "snapshot_week_end": "2026-04-24",
-      "category": "data_health",
-      "alert_level": "block",
-      "alert_code": "stale_source_block",
-      "message": "constituents stale: constituent_store not provided",
-      "runbook_section": "\u00a72.3"
-    },
-    {
-      "generated_at": "2026-04-29T10:16:37.337881Z",
-      "operational_now": "2026-04-29T10:16:37.337881Z",
-      "required_week_end": "2026-04-24",
-      "snapshot_week_end": "2026-04-24",
-      "category": "data_health",
-      "alert_level": "block",
-      "alert_code": "stale_source_block",
-      "message": "weights stale: weight_store not provided",
-      "runbook_section": "\u00a72.3"
-    },
-    {
-      "generated_at": "2026-04-29T10:16:37.337881Z",
-      "operational_now": "2026-04-29T10:16:37.337881Z",
-      "required_week_end": "2026-04-24",
-      "snapshot_week_end": "2026-04-24",
-      "category": "data_health",
-      "alert_level": "block",
-      "alert_code": "stale_source_block",
-      "message": "pit_prices stale: pit_engine not provided",
-      "runbook_section": "\u00a72.3"
-    },
-    {
-      "generated_at": "2026-04-29T10:16:37.337881Z",
-      "operational_now": "2026-04-29T10:16:37.337881Z",
-      "required_week_end": "2026-04-24",
-      "snapshot_week_end": "2026-04-24",
+      "generated_at": "2026-11-28T14:12:30.783851Z",
+      "operational_now": "2026-11-28T14:12:30.783851Z",
+      "required_week_end": "2026-11-20",
+      "snapshot_week_end": "2026-11-27",
       "category": "execution_readiness",
-      "alert_level": "block",
-      "alert_code": "execution_blocked",
-      "message": "constituent_store not provided; weight_store not provided; pit_engine not provided",
-      "runbook_section": "\u00a73.2"
-    },
-    {
-      "generated_at": "2026-04-29T10:16:37.337881Z",
-      "operational_now": "2026-04-29T10:16:37.337881Z",
-      "required_week_end": "2026-04-24",
-      "snapshot_week_end": "2026-04-24",
-      "category": "signal_validity",
-      "alert_level": "block",
-      "alert_code": "signal_invalid",
-      "message": "signal tuple is incomplete for the required week_end",
-      "runbook_section": "\u00a73.3"
-    },
-    {
-      "generated_at": "2026-04-29T10:16:37.337881Z",
-      "operational_now": "2026-04-29T10:16:37.337881Z",
-      "required_week_end": "2026-04-24",
-      "snapshot_week_end": "2026-04-24",
-      "category": "data_health",
       "alert_level": "degrade",
-      "alert_code": "stale_source_degrade",
-      "message": "ai_gpr stale: AI_GPR last obs 2026-04-03 < week_end 2026-04-24",
-      "runbook_section": "\u00a72.3"
-    },
-    {
-      "generated_at": "2026-04-29T10:16:37.337881Z",
-      "operational_now": "2026-04-29T10:16:37.337881Z",
-      "required_week_end": "2026-04-24",
-      "snapshot_week_end": "2026-04-24",
-      "category": "data_health",
-      "alert_level": "warn",
-      "alert_code": "late_snapshot_publication",
-      "message": "snapshot for week_end 2026-04-24 published at 2026-04-29T10:16:27Z after SLA cutoff 2026-04-25T16:00:00Z",
-      "runbook_section": "\u00a72.2"
+      "alert_code": "execution_degraded",
+      "message": "h_t unavailable for this week: micro data window not satisfied",
+      "runbook_section": "\u00a73.1"
     }
   ],
   "runbook_path": "docs/OPS_RUNBOOK.md",
   "runbook_references": [
-    "\u00a72.2",
-    "\u00a72.3",
-    "\u00a73.2",
-    "\u00a73.3"
+    "\u00a73.1"
   ],
-  "operator_action": "see docs/OPS_RUNBOOK.md \u00a72.2",
-  "top_reason": "controlled degraded_backfill: micro IIR state frozen",
+  "operator_action": "see docs/OPS_RUNBOOK.md \u00a73.1",
+  "top_reason": "h_t unavailable for this week: micro data window not satisfied",
   "controlled_backfill": {
-    "week_end": "2026-04-24",
+    "week_end": "2026-11-27",
     "asset": "QQQ",
-    "backfill_mode": "degraded_backfill",
-    "strict_eligible": false,
-    "revision_reason": "controlled_backfill_without_pit_proof",
+    "backfill_mode": "strict_recovery",
+    "strict_eligible": true,
+    "revision_reason": "controlled_backfill_with_verified_pit_availability",
     "validation_reason": "validation_passed_strict",
-    "decision_reason": "degraded_backfill_without_pit_proof"
+    "decision_reason": "strict_recovery_verified_pit_availability"
   }
 }
