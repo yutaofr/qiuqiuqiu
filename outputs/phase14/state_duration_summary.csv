@@ -1,2 +1,6 @@
 regime_label,mode,k_hat_t,run_count,min_duration_weeks,median_duration_weeks,mean_duration_weeks,max_duration_weeks,latest_run_start,latest_run_end,latest_run_duration_weeks
 degraded,degraded,,1,2,2.0,2.0,2,2026-04-24,2026-05-01,2
+degraded:k0,degraded,0.0,1,7,7.0,7.0,7,2026-10-16,2026-11-27,7
+degraded:k2,degraded,2.0,3,1,2.0,2.0,3,2026-07-03,2026-07-03,1
+degraded:k3,degraded,3.0,4,1,3.0,3.25,6,2026-09-04,2026-10-09,6
+degraded:k4,degraded,4.0,2,1,2.0,2.0,3,2026-08-14,2026-08-28,3

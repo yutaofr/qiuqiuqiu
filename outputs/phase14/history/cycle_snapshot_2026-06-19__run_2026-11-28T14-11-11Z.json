@@ -1,0 +1,147 @@
+{
+  "I_t": {
+    "A_t": {
+      "H_components": [
+        -0.08425801859837463,
+        0.5675189760937953,
+        0.11284175709303064
+      ],
+      "I_components": [
+        0.17285965851192517,
+        0.046384803093003676,
+        -0.01733016131353723
+      ],
+      "micro_components": [
+        NaN,
+        NaN
+      ],
+      "rho_components": [
+        NaN,
+        NaN,
+        NaN
+      ],
+      "stress_components": [
+        0.07809312738186042,
+        3.84807779806428
+      ]
+    },
+    "C_t": {
+      "c_const": 0,
+      "c_data": 1,
+      "c_drift": 0,
+      "c_micro": 1,
+      "c_rule": 0
+    },
+    "D_t": {
+      "d_abs": 0.20116368323826356,
+      "d_frag": NaN,
+      "d_state": 0.20116368323826356,
+      "d_stress": 0.03716774354108754
+    },
+    "H_t": {
+      "h_exo": 1,
+      "h_macro": 1,
+      "h_micro": 0,
+      "h_state": 1
+    }
+  },
+  "backfill_mode": null,
+  "contract_source": "none",
+  "degraded_reason": "no contracts provided: h_t/rho_t unavailable",
+  "drift_flag": 0,
+  "execution_block_reason": "constituent_store not provided; weight_store not provided; pit_engine not provided",
+  "execution_permitted": false,
+  "execution_state": "block",
+  "freshness": [
+    {
+      "blocking_level": "degrade",
+      "fresh_enough": true,
+      "last_observation_date": "2026-06-19",
+      "reason": null,
+      "source_label": "fred_macro"
+    },
+    {
+      "blocking_level": "degrade",
+      "fresh_enough": true,
+      "last_observation_date": "2026-06-19",
+      "reason": null,
+      "source_label": "ai_gpr"
+    },
+    {
+      "blocking_level": "block",
+      "fresh_enough": true,
+      "last_observation_date": "2026-06-19",
+      "reason": null,
+      "source_label": "qqq_prices"
+    },
+    {
+      "blocking_level": "block",
+      "fresh_enough": false,
+      "last_observation_date": "unknown",
+      "reason": "constituent_store not provided",
+      "source_label": "constituents"
+    },
+    {
+      "blocking_level": "block",
+      "fresh_enough": false,
+      "last_observation_date": "unknown",
+      "reason": "weight_store not provided",
+      "source_label": "weights"
+    },
+    {
+      "blocking_level": "block",
+      "fresh_enough": false,
+      "last_observation_date": "unknown",
+      "reason": "pit_engine not provided",
+      "source_label": "pit_prices"
+    }
+  ],
+  "h_t": null,
+  "interpretability": {
+    "E": 3.84807779806428,
+    "H": 0.5961027145884513,
+    "I": 0.2019143002913916,
+    "L": -0.21064504649593657,
+    "P": 0.45136702837212256,
+    "T": 1.6214827888394154,
+    "a": 0.031984921553424014,
+    "d": 0.1242013332102968,
+    "drift_flag": 0,
+    "drift_probe_raw": 0.20116368323826356,
+    "g_raw": 0.07809312738186042,
+    "g_stress": 0.03716774354108754,
+    "h_t": null,
+    "k_hat_t": 2,
+    "p_t": [
+      0.0027796669693580757,
+      0.03255653743726788,
+      0.3958785502746988,
+      0.26412976285336826,
+      0.30465548246530705
+    ],
+    "rho_t": null,
+    "s": 0.5092908663444652
+  },
+  "k_hat_t": 2,
+  "micro_breaker_internal_state": "active",
+  "micro_envelope_internal_state": 0.0019992890715186933,
+  "micro_rho_update_state": "prior_live_state",
+  "micro_state_frozen": false,
+  "mode": "degraded",
+  "operational_sla_cutoff": "SAT 12:00 America/New_York",
+  "p_t": [
+    0.0027796669693580757,
+    0.03255653743726788,
+    0.3958785502746988,
+    0.26412976285336826,
+    0.30465548246530705
+  ],
+  "published_at": "2026-11-28T14:11:11Z",
+  "rho_t": null,
+  "s_t": 0.5092908663444652,
+  "signal_valid_but_not_executable": false,
+  "source_hash": "1b6a6d192c6d401dfdad2f4b867ecc048198c908dc7bc31b093a837bc6e1a5a8",
+  "strict_contracts_satisfied": false,
+  "strict_gate_passed": false,
+  "week_end": "2026-06-19"
+}
