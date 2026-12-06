@@ -1,0 +1,106 @@
+raw_symbol,canonical_symbol,instrument_id,id_type,share_class,raw_weight,normalized_weight,normalization_status,normalization_source,normalization_override_flag,raw_name,isin,cusip,sedol,exchange,asset_class,price_join_required,aggregation_allowed
+AAPL,AAPL,CUSIP:037833100,CUSIP,,8.45613,0.0845613,resolved_by_primary_id,canonical_master_primary_id,False,Apple Inc,,037833100,,NASDAQ,equity,True,False
+NVDA,NVDA,CUSIP:67066G104,CUSIP,,6.071859,0.060718589999999996,resolved_by_primary_id,canonical_master_primary_id,False,NVIDIA Corp,,67066G104,,NASDAQ,equity,True,False
+MSFT,MSFT,CUSIP:594918104,CUSIP,,5.806352,0.05806352000000001,resolved_by_primary_id,canonical_master_primary_id,False,Microsoft Corp,,594918104,,NASDAQ,equity,True,False
+AMZN,AMZN,CUSIP:023135106,CUSIP,,4.662876,0.04662876,resolved_by_primary_id,canonical_master_primary_id,False,Amazon.com Inc,,023135106,,NASDAQ,equity,True,False
+MU,MU,CUSIP:595112103,CUSIP,,3.964189,0.03964189,resolved_by_primary_id,canonical_master_primary_id,False,Micron Technology Inc,,595112103,,NASDAQ,equity,True,False
+TSLA,TSLA,CUSIP:88160R101,CUSIP,,3.727552,0.03727552,resolved_by_primary_id,canonical_master_primary_id,False,Tesla Inc,,88160R101,,NASDAQ,equity,True,False
+AMD,AMD,CUSIP:007903107,CUSIP,,3.692248,0.03692248,resolved_by_primary_id,canonical_master_primary_id,False,Advanced Micro Devices Inc,,007903107,,NASDAQ,equity,True,False
+META,META,CUSIP:30303M102,CUSIP,,3.117085,0.03117085,resolved_by_primary_id,canonical_master_primary_id,False,Meta Platforms Inc,,30303M102,,NASDAQ,equity,True,False
+GOOGL,GOOGL,CUSIP:02079K305,CUSIP,,2.859511,0.02859511,resolved_by_primary_id,canonical_master_primary_id,False,Alphabet Inc Class A,,02079K305,,NASDAQ,equity,True,False
+WMT,WMT,CUSIP:931142103,CUSIP,,2.826859,0.028268589999999996,resolved_by_primary_id,canonical_master_primary_id,False,Walmart Inc,,931142103,,NASDAQ,equity,True,False
+SPCX,SPCX,CUSIP:84615Q103,CUSIP,,2.744817,0.027448169999999997,resolved_by_primary_id,canonical_master_primary_id,False,Space Exploration Technologies Corp,,84615Q103,,NASDAQ,equity,True,False
+AVGO,AVGO,CUSIP:11135F101,CUSIP,,2.734617,0.02734617,resolved_by_primary_id,canonical_master_primary_id,False,Broadcom Inc,,11135F101,,NASDAQ,equity,True,False
+GOOG,GOOG,CUSIP:02079K107,CUSIP,,2.656688,0.02656688,resolved_by_primary_id,canonical_master_primary_id,False,Alphabet Inc Class C,,02079K107,,NASDAQ,equity,True,False
+COST,COST,CUSIP:22160K105,CUSIP,,2.301337,0.023013370000000002,resolved_by_primary_id,canonical_master_primary_id,False,Costco Wholesale Corp,,22160K105,,NASDAQ,equity,True,False
+CSCO,CSCO,CUSIP:17275R102,CUSIP,,1.982383,0.01982383,resolved_by_primary_id,canonical_master_primary_id,False,Cisco Systems Inc,,17275R102,,NASDAQ,equity,True,False
+PLTR,PLTR,CUSIP:69608A108,CUSIP,,1.928647,0.01928647,resolved_by_primary_id,canonical_master_primary_id,False,Palantir Technologies Inc,,69608A108,,NASDAQ,equity,True,False
+PANW,PANW,CUSIP:697435105,CUSIP,,1.736138,0.01736138,resolved_by_primary_id,canonical_master_primary_id,False,Palo Alto Networks Inc,,697435105,,NASDAQ,equity,True,False
+INTC,INTC,CUSIP:458140100,CUSIP,,1.528113,0.01528113,resolved_by_primary_id,canonical_master_primary_id,False,Intel Corp,,458140100,,NASDAQ,equity,True,False
+CRWD,CRWD,CUSIP:22788C105,CUSIP,,1.282633,0.012826329999999999,resolved_by_primary_id,canonical_master_primary_id,False,Crowdstrike Holdings Inc,,22788C105,,NASDAQ,equity,True,False
+AMAT,AMAT,CUSIP:038222105,CUSIP,,1.261226,0.01261226,resolved_by_primary_id,canonical_master_primary_id,False,Applied Materials Inc,,038222105,,NASDAQ,equity,True,False
+TXN,TXN,CUSIP:882508104,CUSIP,,1.240888,0.01240888,resolved_by_primary_id,canonical_master_primary_id,False,Texas Instruments Inc,,882508104,,NASDAQ,equity,True,False
+LRCX,LRCX,CUSIP:512807306,CUSIP,,1.219186,0.01219186,resolved_by_primary_id,canonical_master_primary_id,False,Lam Research Corp,,512807306,,NASDAQ,equity,True,False
+AMGN,AMGN,CUSIP:031162100,CUSIP,,1.196851,0.011968510000000002,resolved_by_primary_id,canonical_master_primary_id,False,Amgen Inc,,031162100,,NASDAQ,equity,True,False
+NFLX,NFLX,CUSIP:64110L106,CUSIP,,1.147963,0.011479630000000001,resolved_by_primary_id,canonical_master_primary_id,False,Netflix Inc,,64110L106,,NASDAQ,equity,True,False
+LIN,LIN,CUSIP:G54950103,CUSIP,,1.126187,0.01126187,resolved_by_primary_id,canonical_master_primary_id,False,Linde PLC,,G54950103,,NASDAQ,equity,True,False
+GILD,GILD,CUSIP:375558103,CUSIP,,0.98242,0.0098242,resolved_by_primary_id,canonical_master_primary_id,False,Gilead Sciences Inc,,375558103,,NASDAQ,equity,True,False
+KLAC,KLAC,CUSIP:482480100,CUSIP,,0.929675,0.00929675,resolved_by_primary_id,canonical_master_primary_id,False,KLA Corp,,482480100,,NASDAQ,equity,True,False
+PEP,PEP,CUSIP:713448108,CUSIP,,0.878154,0.00878154,resolved_by_primary_id,canonical_master_primary_id,False,PepsiCo Inc,,713448108,,NASDAQ,equity,True,False
+TMUS,TMUS,CUSIP:872590104,CUSIP,,0.840461,0.00840461,resolved_by_primary_id,canonical_master_primary_id,False,T-Mobile US Inc,,872590104,,NASDAQ,equity,True,False
+QCOM,QCOM,CUSIP:747525103,CUSIP,,0.823143,0.00823143,resolved_by_primary_id,canonical_master_primary_id,False,QUALCOMM Inc,,747525103,,NASDAQ,equity,True,False
+ADI,ADI,CUSIP:032654105,CUSIP,,0.817659,0.008176590000000001,resolved_by_primary_id,canonical_master_primary_id,False,Analog Devices Inc,,032654105,,NASDAQ,equity,True,False
+SHOP,SHOP,CUSIP:82509L107,CUSIP,,0.78544,0.007854400000000001,resolved_by_primary_id,canonical_master_primary_id,False,Shopify Inc,,82509L107,,NASDAQ,equity,True,False
+ISRG,ISRG,CUSIP:46120E602,CUSIP,,0.682646,0.0068264599999999995,resolved_by_primary_id,canonical_master_primary_id,False,Intuitive Surgical Inc,,46120E602,,NASDAQ,equity,True,False
+MRVL,MRVL,CUSIP:573874104,CUSIP,,0.652915,0.00652915,resolved_by_primary_id,canonical_master_primary_id,False,Marvell Technology Inc,,573874104,,NASDAQ,equity,True,False
+VRTX,VRTX,CUSIP:92532F100,CUSIP,,0.622734,0.0062273400000000005,resolved_by_primary_id,canonical_master_primary_id,False,Vertex Pharmaceuticals Inc,,92532F100,,NASDAQ,equity,True,False
+STX,STX,CUSIP:G7997R103,CUSIP,,0.608006,0.006080060000000001,resolved_by_primary_id,canonical_master_primary_id,False,Seagate Technology Holdings PLC,,G7997R103,,NASDAQ,equity,True,False
+ASML,ASML,CUSIP:N07059210,CUSIP,,0.593228,0.00593228,resolved_by_primary_id,canonical_master_primary_id,False,ASML Holding NV,,N07059210,,NASDAQ,equity,True,False
+ADP,ADP,CUSIP:053015103,CUSIP,,0.577489,0.00577489,resolved_by_primary_id,canonical_master_primary_id,False,Automatic Data Processing Inc,,053015103,,NASDAQ,equity,True,False
+SBUX,SBUX,CUSIP:855244109,CUSIP,,0.575162,0.00575162,resolved_by_primary_id,canonical_master_primary_id,False,Starbucks Corp,,855244109,,NASDAQ,equity,True,False
+APP,APP,CUSIP:03831W108,CUSIP,,0.562774,0.00562774,resolved_by_primary_id,canonical_master_primary_id,False,AppLovin Corp,,03831W108,,NASDAQ,equity,True,False
+FTNT,FTNT,CUSIP:34959E109,CUSIP,,0.556895,0.0055689500000000005,resolved_by_primary_id,canonical_master_primary_id,False,Fortinet Inc,,34959E109,,NASDAQ,equity,True,False
+WDC,WDC,CUSIP:958102105,CUSIP,,0.548336,0.0054833600000000005,resolved_by_primary_id,canonical_master_primary_id,False,Western Digital Corp,,958102105,,NASDAQ,equity,True,False
+SNDK,SNDK,CUSIP:80004C200,CUSIP,,0.546251,0.00546251,resolved_by_primary_id,canonical_master_primary_id,False,Sandisk Corp,,80004C200,,NASDAQ,equity,True,False
+BKNG,BKNG,CUSIP:09857L108,CUSIP,,0.512571,0.00512571,resolved_by_primary_id,canonical_master_primary_id,False,Booking Holdings Inc,,09857L108,,NASDAQ,equity,True,False
+MAR,MAR,CUSIP:571903202,CUSIP,,0.510837,0.00510837,resolved_by_primary_id,canonical_master_primary_id,False,Marriott International Inc/MD,,571903202,,NASDAQ,equity,True,False
+REGN,REGN,CUSIP:75886F107,CUSIP,,0.46706,0.0046706,resolved_by_primary_id,canonical_master_primary_id,False,Regeneron Pharmaceuticals Inc,,75886F107,,NASDAQ,equity,True,False
+MRNA,MRNA,CUSIP:60770K107,CUSIP,,0.452856,0.00452856,resolved_by_primary_id,canonical_master_primary_id,False,Moderna Inc,,60770K107,,NASDAQ,equity,True,False
+CSX,CSX,CUSIP:126408103,CUSIP,,0.451262,0.00451262,resolved_by_primary_id,canonical_master_primary_id,False,CSX Corp,,126408103,,NASDAQ,equity,True,False
+CEG,CEG,CUSIP:21037T109,CUSIP,,0.431257,0.00431257,resolved_by_primary_id,canonical_master_primary_id,False,Constellation Energy Corp,,21037T109,,NASDAQ,equity,True,False
+CMCSA,CMCSA,CUSIP:20030N101,CUSIP,,0.40658,0.0040658,resolved_by_primary_id,canonical_master_primary_id,False,Comcast Corp,,20030N101,,NASDAQ,equity,True,False
+CTAS,CTAS,CUSIP:172908105,CUSIP,,0.404002,0.00404002,resolved_by_primary_id,canonical_master_primary_id,False,Cintas Corp,,172908105,,NASDAQ,equity,True,False
+ADBE,ADBE,CUSIP:00724F101,CUSIP,,0.399286,0.00399286,resolved_by_primary_id,canonical_master_primary_id,False,Adobe Inc,,00724F101,,NASDAQ,equity,True,False
+MNST,MNST,CUSIP:61174X109,CUSIP,,0.394746,0.00394746,resolved_by_primary_id,canonical_master_primary_id,False,Monster Beverage Corp,,61174X109,,NASDAQ,equity,True,False
+MDLZ,MDLZ,CUSIP:609207105,CUSIP,,0.391186,0.00391186,resolved_by_primary_id,canonical_master_primary_id,False,Mondelez International Inc,,609207105,,NASDAQ,equity,True,False
+CDNS,CDNS,CUSIP:127387108,CUSIP,,0.388889,0.00388889,resolved_by_primary_id,canonical_master_primary_id,False,Cadence Design Systems Inc,,127387108,,NASDAQ,equity,True,False
+SNPS,SNPS,CUSIP:871607107,CUSIP,,0.376449,0.0037644899999999997,resolved_by_primary_id,canonical_master_primary_id,False,Synopsys Inc,,871607107,,NASDAQ,equity,True,False
+ARM,ARM,CUSIP:042068205,CUSIP,,0.361283,0.00361283,resolved_by_primary_id,canonical_master_primary_id,False,ARM Holdings PLC,,042068205,,NASDAQ,equity,True,False
+ABNB,ABNB,CUSIP:009066101,CUSIP,,0.352479,0.00352479,resolved_by_primary_id,canonical_master_primary_id,False,Airbnb Inc,,009066101,,NASDAQ,equity,True,False
+MELI,MELI,CUSIP:58733R102,CUSIP,,0.349872,0.0034987200000000003,resolved_by_primary_id,canonical_master_primary_id,False,MercadoLibre Inc,,58733R102,,NASDAQ,equity,True,False
+HON,HON,CUSIP:438516106,CUSIP,,0.347909,0.0034790900000000002,resolved_by_exact_symbol_map,canonical_master_symbol_exchange_share_class,False,Honeywell International Inc,,438516205,,NASDAQ,equity,True,False
+INTU,INTU,CUSIP:461202103,CUSIP,,0.343769,0.0034376899999999998,resolved_by_primary_id,canonical_master_primary_id,False,Intuit Inc,,461202103,,NASDAQ,equity,True,False
+ORLY,ORLY,CUSIP:67103H107,CUSIP,,0.338938,0.00338938,resolved_by_primary_id,canonical_master_primary_id,False,O'Reilly Automotive Inc,,67103H107,,NASDAQ,equity,True,False
+NXPI,NXPI,CUSIP:N6596X109,CUSIP,,0.33355,0.0033355,resolved_by_primary_id,canonical_master_primary_id,False,NXP Semiconductors NV,,N6596X109,,NASDAQ,equity,True,False
+MPWR,MPWR,CUSIP:609839105,CUSIP,,0.330461,0.00330461,resolved_by_primary_id,canonical_master_primary_id,False,Monolithic Power Systems Inc,,609839105,,NASDAQ,equity,True,False
+AEP,AEP,CUSIP:025537101,CUSIP,,0.329539,0.0032953900000000005,resolved_by_primary_id,canonical_master_primary_id,False,American Electric Power Co Inc,,025537101,,NASDAQ,equity,True,False
+DASH,DASH,CUSIP:25809K105,CUSIP,,0.329269,0.0032926899999999996,resolved_by_primary_id,canonical_master_primary_id,False,DoorDash Inc,,25809K105,,NASDAQ,equity,True,False
+ROST,ROST,CUSIP:778296103,CUSIP,,0.30595,0.0030595,resolved_by_primary_id,canonical_master_primary_id,False,Ross Stores Inc,,778296103,,NASDAQ,equity,True,False
+DDOG,DDOG,CUSIP:23804L103,CUSIP,,0.294275,0.00294275,resolved_by_primary_id,canonical_master_primary_id,False,Datadog Inc,,23804L103,,NASDAQ,equity,True,False
+FAST,FAST,CUSIP:311900104,CUSIP,,0.283704,0.0028370400000000003,resolved_by_primary_id,canonical_master_primary_id,False,Fastenal Co,,311900104,,NASDAQ,equity,True,False
+PCAR,PCAR,CUSIP:693718108,CUSIP,,0.274571,0.00274571,resolved_by_primary_id,canonical_master_primary_id,False,PACCAR Inc,,693718108,,NASDAQ,equity,True,False
+PDD,PDD,CUSIP:722304102,CUSIP,,0.262845,0.00262845,resolved_by_primary_id,canonical_master_primary_id,False,PDD Holdings Inc,,722304102,,NASDAQ,equity,True,False
+IDXX,IDXX,CUSIP:45168D104,CUSIP,,0.258702,0.0025870199999999998,resolved_by_primary_id,canonical_master_primary_id,False,IDEXX Laboratories Inc,,45168D104,,NASDAQ,equity,True,False
+LITE,LITE,CUSIP:55024U109,CUSIP,,0.253435,0.0025343500000000003,resolved_by_primary_id,canonical_master_primary_id,False,Lumentum Holdings Inc,,55024U109,,NASDAQ,equity,True,False
+HONA,HONA,CUSIP:43849R105,CUSIP,,0.252282,0.0025228200000000003,resolved_by_primary_id,canonical_master_primary_id,False,Honeywell Aerospace Inc,,43849R105,,NASDAQ,equity,True,False
+CCEP,CCEP,CUSIP:G25839104,CUSIP,,0.242763,0.00242763,resolved_by_primary_id,canonical_master_primary_id,False,Coca-Cola Europacific Partners PLC,,G25839104,,NASDAQ,equity,True,False
+XEL,XEL,CUSIP:98389B100,CUSIP,,0.237397,0.00237397,resolved_by_primary_id,canonical_master_primary_id,False,Xcel Energy Inc,,98389B100,,NASDAQ,equity,True,False
+FANG,FANG,CUSIP:25278X109,CUSIP,,0.234391,0.00234391,resolved_by_primary_id,canonical_master_primary_id,False,Diamondback Energy Inc,,25278X109,,NASDAQ,equity,True,False
+PYPL,PYPL,CUSIP:70450Y103,CUSIP,,0.228939,0.00228939,resolved_by_primary_id,canonical_master_primary_id,False,PayPal Holdings Inc,,70450Y103,,NASDAQ,equity,True,False
+ADSK,ADSK,CUSIP:052769106,CUSIP,,0.228532,0.00228532,resolved_by_primary_id,canonical_master_primary_id,False,Autodesk Inc,,052769106,,NASDAQ,equity,True,False
+BKR,BKR,CUSIP:05722G100,CUSIP,,0.226198,0.0022619800000000002,resolved_by_primary_id,canonical_master_primary_id,False,Baker Hughes Co,,05722G100,,NASDAQ,equity,True,False
+ROP,ROP,CUSIP:776696106,CUSIP,,0.221444,0.00221444,resolved_by_primary_id,canonical_master_primary_id,False,Roper Technologies Inc,,776696106,,NASDAQ,equity,True,False
+EXC,EXC,CUSIP:30161N101,CUSIP,,0.220222,0.00220222,resolved_by_primary_id,canonical_master_primary_id,False,Exelon Corp,,30161N101,,NASDAQ,equity,True,False
+KDP,KDP,CUSIP:49271V100,CUSIP,,0.21959,0.0021959,resolved_by_primary_id,canonical_master_primary_id,False,Keurig Dr Pepper Inc,,49271V100,,NASDAQ,equity,True,False
+FER,FER,CUSIP:N3168P101,CUSIP,,0.212676,0.00212676,resolved_by_primary_id,canonical_master_primary_id,False,Ferrovial NV,,N3168P101,,NASDAQ,equity,True,False
+TTWO,TTWO,CUSIP:874054109,CUSIP,,0.197641,0.00197641,resolved_by_primary_id,canonical_master_primary_id,False,Take-Two Interactive Software Inc,,874054109,,NASDAQ,equity,True,False
+PAYX,PAYX,CUSIP:704326107,CUSIP,,0.189131,0.00189131,resolved_by_primary_id,canonical_master_primary_id,False,Paychex Inc,,704326107,,NASDAQ,equity,True,False
+TRI,TRI,CUSIP:884903808,CUSIP,,0.18789,0.0018789,resolved_by_exact_symbol_map,canonical_master_symbol_exchange_share_class,False,Thomson Reuters Corp,,884903881,,NASDAQ,equity,True,False
+TER,TER,CUSIP:880770102,CUSIP,,0.183894,0.00183894,resolved_by_primary_id,canonical_master_primary_id,False,Teradyne Inc,,880770102,,NASDAQ,equity,True,False
+ODFL,ODFL,CUSIP:679580100,CUSIP,,0.177601,0.0017760100000000002,resolved_by_primary_id,canonical_master_primary_id,False,Old Dominion Freight Line Inc,,679580100,,NASDAQ,equity,True,False
+ALAB,ALAB,CUSIP:04626A103,CUSIP,,0.174016,0.0017401600000000001,resolved_by_primary_id,canonical_master_primary_id,False,Astera Labs Inc,,04626A103,,NASDAQ,equity,True,False
+GEHC,GEHC,CUSIP:36266G107,CUSIP,,0.172312,0.0017231199999999999,resolved_by_primary_id,canonical_master_primary_id,False,GE HealthCare Technologies Inc,,36266G107,,NASDAQ,equity,True,False
+MCHP,MCHP,CUSIP:595017104,CUSIP,,0.168502,0.0016850200000000002,resolved_by_primary_id,canonical_master_primary_id,False,Microchip Technology Inc,,595017104,,NASDAQ,equity,True,False
+RKLB,RKLB,CUSIP:773121108,CUSIP,,0.16599,0.0016599,resolved_by_primary_id,canonical_master_primary_id,False,Rocket Lab Corp,,773121108,,NASDAQ,equity,True,False
+WDAY,WDAY,CUSIP:98138H101,CUSIP,,0.154161,0.00154161,resolved_by_primary_id,canonical_master_primary_id,False,Workday Inc,,98138H101,,NASDAQ,equity,True,False
+AXON,AXON,CUSIP:05464C101,CUSIP,,0.13511,0.0013511,resolved_by_primary_id,canonical_master_primary_id,False,Axon Enterprise Inc,,05464C101,,NASDAQ,equity,True,False
+NQZ6,NQZ6,CUSIP:NQZ6,CUSIP,,0.133012,0.00133012,resolved_by_primary_id,canonical_master_primary_id,False,CME E-Mini NASDAQ 100 Index Future,,NQZ6,,NASDAQ,index future,True,True
+NBIS,NBIS,CUSIP:N97284108,CUSIP,,0.126352,0.00126352,resolved_by_primary_id,canonical_master_primary_id,False,Nebius Group NV,,N97284108,,NASDAQ,equity,True,False
+DXCM,DXCM,CUSIP:252131107,CUSIP,,0.124501,0.00124501,resolved_by_primary_id,canonical_master_primary_id,False,Dexcom Inc,,252131107,,NASDAQ,equity,True,False
+MSTR,MSTR,CUSIP:594972408,CUSIP,,0.119324,0.00119324,resolved_by_primary_id,canonical_master_primary_id,False,Strategy Inc,,594972408,,NASDAQ,equity,True,False
+CPRT,CPRT,CUSIP:217204106,CUSIP,,0.118568,0.0011856800000000002,resolved_by_primary_id,canonical_master_primary_id,False,Copart Inc,,217204106,,NASDAQ,equity,True,False
+CRWV,CRWV,CUSIP:21873S108,CUSIP,,0.115641,0.0011564099999999999,resolved_by_primary_id,canonical_master_primary_id,False,CoreWeave Inc,,21873S108,,NASDAQ,equity,True,False
+ALNY,ALNY,CUSIP:02043Q107,CUSIP,,0.109231,0.00109231,resolved_by_primary_id,canonical_master_primary_id,False,Alnylam Pharmaceuticals Inc,,02043Q107,,NASDAQ,equity,True,False
+USD,USD,CUSIP:CASHUSD00,CUSIP,,0.042083,0.00042083,resolved_by_primary_id,canonical_master_primary_id,False,CASH &amp; EQUIVALENTS,,CASHUSD00,,NASDAQ,cash,True,False
+,USDMTM,CUSIP:USDMTM,CUSIP,,0.020363,0.00020363,resolved_by_primary_id,canonical_master_primary_id,False,CASH COLLATERAL,,USDMTM,,NASDAQ,currency collateral,True,False
+,NQZ6,CUSIP:NQZ6,CUSIP,,-0.133012,-0.00133012,resolved_by_primary_id,canonical_master_primary_id,False,CONTRA FUTURE FUTURE DEC 18 26,,NQZ6,,NASDAQ,index future,True,True

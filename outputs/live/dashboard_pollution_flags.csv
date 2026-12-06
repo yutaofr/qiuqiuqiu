@@ -31,3 +31,5 @@ week_end,execution_tier,stale_sources,fred_macro_fresh,ai_gpr_fresh,qqq_prices_f
 2026-11-13,signal_invalid,constituents|weights|pit_prices,True,True,True,False,False,
 2026-11-20,signal_invalid,constituents|weights|pit_prices,True,True,True,False,False,
 2026-11-27,signal_invalid,,True,True,True,True,True,
+2026-12-04,signal_invalid,,True,True,True,True,True,
+2026-12-04,signal_invalid,,True,True,True,True,True,

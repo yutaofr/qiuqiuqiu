@@ -7,9 +7,9 @@
     "k_hat_t_changed_is_material": true
   },
   "counts": {
-    "weeks_total": 32,
-    "weeks_with_multiple_runs": 2,
-    "material_revision_weeks": 2
+    "weeks_total": 33,
+    "weeks_with_multiple_runs": 3,
+    "material_revision_weeks": 1
   },
   "checks": {
     "earliest_latest_selection_works": true,

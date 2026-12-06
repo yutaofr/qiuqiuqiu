@@ -1,0 +1,13 @@
+{
+  "asset": "QQQ",
+  "backfill_mode": "strict_recovery",
+  "content_sha256": "2d0c33d7b3860f611ca17cc18c5ad0d1d2daa01302d4ac3d0476b8ff3b15968f",
+  "created_at_utc": "2026-12-03T22:30:35Z",
+  "decision_reason": "strict_recovery_verified_pit_availability",
+  "normalized_sha256": "b483396891f01492345dedba0adf1f03b9bf117f24e1b65593c42fcd4eccfcac",
+  "publication_proof_class": "direct_http_capture_at_or_before_sla",
+  "revision_reason": "controlled_backfill_with_verified_pit_availability",
+  "strict_eligible": true,
+  "validation_reason": "validation_passed_strict",
+  "week_end": "2026-12-03"
+}
