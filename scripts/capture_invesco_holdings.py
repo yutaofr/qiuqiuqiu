@@ -124,13 +124,22 @@ def _extract_excel_rows(raw: bytes) -> int:
 
 def _extract_json_rows(raw: bytes) -> int:
     payload = json.loads(raw.decode("utf-8"))
-    if isinstance(payload, dict):
-        holdings = payload.get("holdings")
-        if isinstance(holdings, list):
-            return len(holdings)
-    if isinstance(payload, list):
-        return len(payload)
-    return 0
+    holdings = payload.get("holdings") if isinstance(payload, dict) else payload
+    if not isinstance(holdings, list) or not holdings:
+        return 0
+    # Require machine-readable weights on holdings rows (e.g., reject month-end/weekend
+    # snapshots where Invesco omits percentageOfTotalNetAssets completely).
+    has_weights = any(
+        isinstance(row, dict)
+        and any(
+            row.get(key) is not None
+            for key in ("percentageOfTotalNetAssets", "weight", "raw_weight")
+        )
+        for row in holdings
+    )
+    if not has_weights:
+        raise ValueError("json holdings payload missing weight fields")
+    return len(holdings)
 
 
 def classify_payload(raw: bytes, content_type: str | None, source_url: str) -> PayloadClassification:

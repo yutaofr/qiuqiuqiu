@@ -58,6 +58,28 @@ def test_stale_macro_returns_degrade_level() -> None:
     assert r.reason is not None
 
 
+def test_macro_freshness_fails_when_vixcls_column_missing() -> None:
+    week_end = _week_end("2026-12-04")
+    macro = _macro_df("2026-12-04").drop(columns=["VIXCLS"])
+    r = check_macro_freshness(macro, week_end)
+    assert r.fresh_enough is False
+    assert r.blocking_level == "degrade"
+    assert r.reason is not None and "VIXCLS" in r.reason
+
+
+def test_macro_freshness_fails_when_vixcls_nan_at_week_end() -> None:
+    import numpy as np
+
+    week_end = _week_end("2026-12-04")
+    macro = _macro_df("2026-12-04")
+    macro.loc[week_end, "VIXCLS"] = np.nan
+    r = check_macro_freshness(macro, week_end)
+    assert r.fresh_enough is False
+    assert r.last_observation_date == "2026-11-27"
+    assert r.blocking_level == "degrade"
+    assert r.reason is not None and "VIXCLS" in r.reason
+
+
 def test_stale_ai_gpr_returns_degrade_level() -> None:
     import numpy as np
 

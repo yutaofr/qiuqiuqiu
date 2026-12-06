@@ -616,3 +616,144 @@ def test_real_replay_auto_splice_when_fred_hyoas_is_insufficient(
     # The splice should produce enough history to pass the warmup gate
     assert result.mode == "state_stress_only"
     assert result.weekly_replay_path is not None
+
+
+def test_fetch_fred_series_retries_transient_timeout_and_succeeds(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from qqq_cycle.backtest import real_replay
+
+    payload = json.dumps(
+        {"observations": [{"date": "2026-12-04", "value": "19.5"}]}
+    ).encode("utf-8")
+    calls = {"count": 0}
+
+    class _FakeResp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self) -> bytes:
+            return payload
+
+    def flaky_urlopen(url: str, timeout: float = 30.0):
+        del url, timeout
+        calls["count"] += 1
+        if calls["count"] < 3:
+            raise TimeoutError("The read operation timed out")
+        return _FakeResp()
+
+    monkeypatch.setattr(real_replay, "urlopen", flaky_urlopen)
+    monkeypatch.setattr(real_replay.time, "sleep", lambda *_: None)
+
+    series = real_replay.fetch_fred_series("VIXCLS", "test-key", "2026-12-01", "2026-12-04")
+    assert calls["count"] == 3
+    assert float(series.loc[pd.Timestamp("2026-12-04")]) == 19.5
+
+
+def test_urlopen_does_not_retry_http_404(monkeypatch: pytest.MonkeyPatch) -> None:
+    from urllib.error import HTTPError
+    from qqq_cycle.backtest import real_replay
+
+    calls = {"count": 0}
+
+    def fail_404(url: str, timeout: float = 30.0):
+        del timeout
+        calls["count"] += 1
+        raise HTTPError(url, 404, "Not Found", hdrs=None, fp=None)
+
+    monkeypatch.setattr(real_replay, "urlopen", fail_404)
+    monkeypatch.setattr(real_replay.time, "sleep", lambda *_: None)
+
+    with pytest.raises(HTTPError):
+        real_replay._urlopen_read_bytes("https://example.invalid/test")
+    assert calls["count"] == 1
+
+
+def test_real_replay_preserves_existing_complete_staging_on_partial_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    idx = pd.date_range("2025-01-03", periods=5, freq="W-FRI")
+    staging_dir = tmp_path / "cache" / "staging"
+    staging_dir.mkdir(parents=True, exist_ok=True)
+    prior_staging = staging_dir / "weekly_inputs.csv"
+    prior_df = pd.DataFrame(
+        {
+            "DFII10": 2.0,
+            "DGS2": 4.0,
+            "BAMLH0A0HYM2": 3.5,
+            "NFCI": -0.4,
+            "VIXCLS": 21.0,
+            "USEPUINDXD": 120.0,
+            "AI_GPR": 100.0,
+            "QQQ": 600.0,
+        },
+        index=idx,
+    )
+    prior_df.to_csv(prior_staging, index_label="week_end")
+    prior_bytes = prior_staging.read_bytes()
+
+    def flaky_fetch(series_id: str, api_key: str, start: str, end: str) -> pd.Series:
+        del api_key, start, end
+        if series_id == "VIXCLS":
+            raise TimeoutError("The read operation timed out")
+        return pd.Series(np.ones(len(idx)), index=idx, name=series_id)
+
+    monkeypatch.setenv("FRED_API_KEY", "test-key")
+    monkeypatch.setattr("qqq_cycle.backtest.real_replay.fetch_fred_series", flaky_fetch)
+    monkeypatch.setattr(
+        "qqq_cycle.backtest.real_replay._load_ai_gpr",
+        lambda *_: pd.Series(np.ones(len(idx)), index=idx, name="AI_GPR"),
+    )
+
+    result = run_real_replay(
+        RealReplayConfig(
+            cache_root=tmp_path / "cache",
+            output_dir=tmp_path / "outputs",
+            qqq_price_csv=None,
+        )
+    )
+
+    manifest = json.loads(result.manifest_path.read_text())
+    assert result.mode == "degraded"
+    assert "VIXCLS" in manifest["missing_sources"]
+    assert manifest["data_integrity"]["staging_preserved"] is True
+    assert prior_staging.read_bytes() == prior_bytes
+    assert (staging_dir / "weekly_inputs_partial.csv").exists()
+
+
+def test_run_real_replay_script_require_complete_exits_nonzero_when_degraded(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from qqq_cycle.backtest.real_replay import RealReplayResult
+    import scripts.run_real_replay as script_mod
+
+    manifest_path = tmp_path / "real_replay_manifest.json"
+    manifest_path.write_text(
+        json.dumps(
+            {
+                "mode": "degraded",
+                "missing_sources": ["VIXCLS"],
+                "source_errors": {"VIXCLS": "The read operation timed out"},
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(
+        script_mod,
+        "run_real_replay",
+        lambda _cfg: RealReplayResult(
+            mode="degraded",
+            output_dir=tmp_path,
+            manifest_path=manifest_path,
+            weekly_replay_path=None,
+        ),
+    )
+
+    with pytest.raises(SystemExit) as exc_info:
+        script_mod.main(["--require-complete"])
+    assert exc_info.value.code == 1
+    captured = capsys.readouterr()
+    assert "VIXCLS" in captured.err

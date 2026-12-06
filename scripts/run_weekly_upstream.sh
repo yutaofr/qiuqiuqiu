@@ -69,7 +69,9 @@ step macro_prices
 "$PYTHON_BIN" scripts/capture_qqq_macro_price.py
 
 step macro_staging
-"$PYTHON_BIN" scripts/run_real_replay.py
+# Fail closed BEFORE touching live state if any required macro series (e.g., VIXCLS)
+# failed to fetch: once a week is applied to live_state_latest it is never re-applied.
+"$PYTHON_BIN" scripts/run_real_replay.py --require-complete
 
 step holdings_capture
 if [[ ! -f "$RAW_JSON" ]]; then

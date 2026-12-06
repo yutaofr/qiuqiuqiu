@@ -219,3 +219,76 @@ def test_material_revision_thresholds_applied_correctly(tmp_path: Path) -> None:
 
     assert bool(mode_row["material_revision"]) is True
     assert "mode_changed" in str(mode_row["revision_reason"])
+
+
+def test_single_snapshot_null_k_hat_is_not_flagged_as_k_hat_t_changed(tmp_path: Path) -> None:
+    from qqq_cycle.ops.alerts import build_alert_log
+    from qqq_cycle.ops.regime_monitor import load_latest_snapshot_per_week
+
+    history_dir = _publish(
+        tmp_path,
+        week_end="2026-11-27",
+        published_at="2026-11-28T11:17:59Z",
+        mode="degraded",
+        k_hat_t=0,
+        s_t=0.01,
+    )
+    _publish(
+        tmp_path,
+        week_end="2026-12-04",
+        published_at="2026-12-05T14:43:56Z",
+        mode="degraded",
+        k_hat_t=None,  # type: ignore[arg-type]
+        s_t=None,  # type: ignore[arg-type]
+        h_t=None,  # type: ignore[arg-type]
+        rho_t=None,  # type: ignore[arg-type]
+    )
+
+    history = load_snapshot_history(history_dir)
+    detail = build_revision_detail(history)
+    summary = build_revision_summary(detail)
+    tests_payload = build_revision_tests(detail)
+
+    row = detail.loc[detail["week_end"] == "2026-12-04"].iloc[0]
+    assert int(row["run_count"]) == 1
+    assert bool(row["material_revision"]) is False
+    assert "k_hat_t_changed" not in str(row["revision_reason"])
+    assert int(summary.iloc[0]["k_hat_changed_weeks"]) == 0
+    assert tests_payload["checks"]["material_revision_thresholds_applied"] is True
+
+    latest_view = load_latest_snapshot_per_week(history_dir)
+    alerts = build_alert_log(
+        latest_view=latest_view,
+        revision_detail=detail,
+        now=pd.Timestamp("2026-12-05T14:45:00Z"),
+    )
+    assert "material_revision_latest_week" not in set(alerts["alert_code"].tolist())
+
+
+def test_null_to_valid_k_hat_across_reruns_is_material_revision(tmp_path: Path) -> None:
+    history_dir = _publish(
+        tmp_path,
+        week_end="2026-12-04",
+        published_at="2026-12-05T14:43:56Z",
+        mode="degraded",
+        k_hat_t=None,  # type: ignore[arg-type]
+        s_t=None,  # type: ignore[arg-type]
+    )
+    _publish(
+        tmp_path,
+        week_end="2026-12-04",
+        published_at="2026-12-06T12:00:00Z",
+        mode="degraded",
+        k_hat_t=0,
+        s_t=0.01,
+    )
+
+    history = load_snapshot_history(history_dir)
+    detail = build_revision_detail(history)
+    summary = build_revision_summary(detail)
+
+    row = detail.loc[detail["week_end"] == "2026-12-04"].iloc[0]
+    assert int(row["run_count"]) == 2
+    assert bool(row["material_revision"]) is True
+    assert "k_hat_t_changed" in str(row["revision_reason"])
+    assert int(summary.iloc[0]["k_hat_changed_weeks"]) == 1

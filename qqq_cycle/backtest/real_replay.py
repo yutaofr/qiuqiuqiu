@@ -5,10 +5,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import UTC, datetime
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
+import time
 from typing import Iterable
+from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin, urlencode
 from urllib.request import urlopen
 
@@ -106,6 +109,44 @@ def _utc_now_iso() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+_RETRYABLE_HTTP_STATUS = frozenset({408, 429, 500, 502, 503, 504})
+_DEFAULT_FETCH_TIMEOUT_SECONDS = 30.0
+_DEFAULT_FETCH_MAX_ATTEMPTS = 4
+_DEFAULT_FETCH_BACKOFF_SECONDS = 2.0
+
+
+def _is_retryable_fetch_error(exc: Exception) -> bool:
+    if isinstance(exc, HTTPError):
+        return exc.code in _RETRYABLE_HTTP_STATUS
+    return isinstance(exc, (TimeoutError, ConnectionError, URLError, OSError))
+
+
+def _urlopen_read_bytes(
+    url: str,
+    *,
+    timeout: float = _DEFAULT_FETCH_TIMEOUT_SECONDS,
+    max_attempts: int = _DEFAULT_FETCH_MAX_ATTEMPTS,
+    backoff_seconds: float = _DEFAULT_FETCH_BACKOFF_SECONDS,
+) -> bytes:
+    """Fetch raw bytes from a URL with bounded exponential backoff on transient errors."""
+
+    last_exc: Exception | None = None
+    attempts = max(1, int(max_attempts))
+    for attempt in range(1, attempts + 1):
+        try:
+            with urlopen(url, timeout=timeout) as response:
+                return response.read()
+        except Exception as exc:  # noqa: BLE001 - retry only transient network/HTTP errors
+            last_exc = exc
+            if attempt >= attempts or not _is_retryable_fetch_error(exc):
+                raise
+            delay = backoff_seconds * (2 ** (attempt - 1))
+            if delay > 0:
+                time.sleep(delay)
+    assert last_exc is not None
+    raise last_exc
+
+
 def fetch_fred_series(series_id: str, api_key: str, start: str, end: str) -> pd.Series:
     """Fetch one FRED series as daily observations from the official API."""
 
@@ -119,8 +160,7 @@ def fetch_fred_series(series_id: str, api_key: str, start: str, end: str) -> pd.
         }
     )
     url = f"https://api.stlouisfed.org/fred/series/observations?{params}"
-    with urlopen(url, timeout=30) as response:
-        payload = json.loads(response.read().decode("utf-8"))
+    payload = json.loads(_urlopen_read_bytes(url).decode("utf-8"))
     rows = payload.get("observations", [])
     dates = []
     values = []
@@ -136,8 +176,7 @@ def fetch_fred_series(series_id: str, api_key: str, start: str, end: str) -> pd.
 def _resolve_ai_gpr_csv_url(url: str) -> str:
     if url.endswith(".csv"):
         return url
-    with urlopen(url, timeout=30) as response:
-        html = response.read().decode("utf-8")
+    html = _urlopen_read_bytes(url).decode("utf-8")
     marker = "ai_gpr_files/ai_gpr_data_daily.csv"
     if marker not in html:
         raise ValueError("official AI-GPR page did not contain daily CSV link")
@@ -146,7 +185,10 @@ def _resolve_ai_gpr_csv_url(url: str) -> str:
 
 def _load_ai_gpr(url: str, start: str, end: str) -> pd.Series:
     csv_url = _resolve_ai_gpr_csv_url(url)
-    raw = pd.read_csv(csv_url)
+    if csv_url.startswith(("http://", "https://")):
+        raw = pd.read_csv(io.BytesIO(_urlopen_read_bytes(csv_url)))
+    else:
+        raw = pd.read_csv(csv_url)
     date_col = next((c for c in raw.columns if c.lower() in {"date", "day"}), None)
     value_col = next(
         (
@@ -346,10 +388,29 @@ def _weekly(series: pd.Series) -> pd.Series:
     return series.sort_index().resample("W-FRI").last().ffill()
 
 
-def _stage_weekly_inputs(series_map: dict[str, pd.Series], staging_dir: Path) -> pd.DataFrame:
+def _existing_staging_is_complete(staging_path: Path) -> bool:
+    """Return True if an existing weekly_inputs.csv already has all required columns."""
+    if not staging_path.exists():
+        return False
+    try:
+        header = pd.read_csv(staging_path, index_col=0, nrows=0)
+    except Exception:  # noqa: BLE001 - treat unreadable staging as incomplete
+        return False
+    return set(REQUIRED_STATE_COLUMNS).issubset(header.columns)
+
+
+def _stage_weekly_inputs(
+    series_map: dict[str, pd.Series],
+    staging_dir: Path,
+    *,
+    filename: str = "weekly_inputs.csv",
+) -> pd.DataFrame:
     frame = pd.concat({name: _weekly(series) for name, series in series_map.items()}, axis=1)
     frame = frame.ffill()
-    frame.to_csv(staging_dir / "weekly_inputs.csv", index_label="week_end")
+    target = staging_dir / filename
+    tmp = staging_dir / f".{filename}.tmp"
+    frame.to_csv(tmp, index_label="week_end")
+    tmp.replace(target)
     return frame
 
 
@@ -524,8 +585,23 @@ def run_real_replay(config: RealReplayConfig) -> RealReplayResult:
         missing_sources.append("QQQ")
         source_errors["QQQ"] = "no macro market price source configured"
 
-    weekly = _stage_weekly_inputs(series_map, dirs["staging"]) if series_map else pd.DataFrame()
     missing_sources = sorted(set(missing_sources + _missing(REQUIRED_STATE_COLUMNS, series_map)))
+    staging_path = dirs["staging"] / "weekly_inputs.csv"
+    staging_preserved = False
+    if series_map:
+        if missing_sources and _existing_staging_is_complete(staging_path):
+            # Never clobber a complete weekly_inputs.csv with a partial schema
+            # when a transient upstream fetch fails; emit a diagnostic copy instead.
+            weekly = _stage_weekly_inputs(
+                series_map,
+                dirs["staging"],
+                filename="weekly_inputs_partial.csv",
+            )
+            staging_preserved = True
+        else:
+            weekly = _stage_weekly_inputs(series_map, dirs["staging"])
+    else:
+        weekly = pd.DataFrame()
     active_sources = [
         name
         for name in REQUIRED_STATE_COLUMNS
@@ -582,6 +658,7 @@ def run_real_replay(config: RealReplayConfig) -> RealReplayResult:
             "required_columns": REQUIRED_STATE_COLUMNS,
             "weekly_rows_staged": int(len(weekly)),
             "complete_state_inputs": not missing_sources,
+            "staging_preserved": staging_preserved,
             "source_errors": source_errors,
         },
         "micro_scope": "disabled_no_pit_micro_contract",
