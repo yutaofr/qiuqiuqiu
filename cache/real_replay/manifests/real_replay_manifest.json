@@ -10,9 +10,9 @@
     "QQQ"
   ],
   "cache_layout": {
-    "manifests": "/Users/weizhang/w/cycle-monitor-workspace/qiuqiuqiu/cache/real_replay/manifests",
-    "raw": "/Users/weizhang/w/cycle-monitor-workspace/qiuqiuqiu/cache/real_replay/raw",
-    "staging": "/Users/weizhang/w/cycle-monitor-workspace/qiuqiuqiu/cache/real_replay/staging"
+    "manifests": "/app/cache/real_replay/manifests",
+    "raw": "/app/cache/real_replay/raw",
+    "staging": "/app/cache/real_replay/staging"
   },
   "data_integrity": {
     "complete_state_inputs": true,
@@ -27,16 +27,17 @@
       "QQQ"
     ],
     "source_errors": {},
-    "weekly_rows_staged": 1404
+    "staging_preserved": false,
+    "weekly_rows_staged": 1405
   },
   "hyoas_archive_manifest": null,
   "hyoas_source": "baa10y_splice",
-  "hyoas_splice_method": "OLS(BAA10Y,lvix,nfci) R\u00b2=0.774 on 156w overlap",
+  "hyoas_splice_method": "OLS(BAA10Y,lvix,nfci) R\u00b2=0.786 on 156w overlap",
   "insufficient_series": [],
   "micro_scope": "disabled_no_pit_micro_contract",
   "missing_sources": [],
   "mode": "state_stress_only",
-  "outputs": "/Users/weizhang/w/cycle-monitor-workspace/qiuqiuqiu/outputs/replay/real",
+  "outputs": "/app/outputs/replay/real",
   "price_basis": "vendor_backward_adjusted",
   "qqq_source_names": [
     "yfinance"
@@ -45,46 +46,46 @@
   "risk_scope": "disabled_no_production_rho_t",
   "series_coverage": {
     "AI_GPR": {
-      "max_date": "2026-10-31",
+      "max_date": "2026-11-30",
       "min_date": "2000-01-01",
-      "rows": 9801
+      "rows": 9831
     },
     "BAMLH0A0HYM2": {
-      "max_date": "2026-11-26",
+      "max_date": "2026-12-03",
       "min_date": "2000-01-07",
-      "rows": 1986
+      "rows": 1987
     },
     "DFII10": {
-      "max_date": "2026-11-25",
+      "max_date": "2026-12-03",
       "min_date": "2003-01-02",
-      "rows": 5979
+      "rows": 5984
     },
     "DGS2": {
-      "max_date": "2026-11-25",
+      "max_date": "2026-12-03",
       "min_date": "2000-01-03",
-      "rows": 6728
+      "rows": 6733
     },
     "NFCI": {
-      "max_date": "2026-11-20",
+      "max_date": "2026-11-27",
       "min_date": "2000-01-07",
-      "rows": 1403
+      "rows": 1404
     },
     "QQQ": {
-      "max_date": "2026-11-27",
+      "max_date": "2026-12-04",
       "min_date": "2000-01-03",
-      "rows": 6767
+      "rows": 6772
     },
     "USEPUINDXD": {
-      "max_date": "2026-11-26",
+      "max_date": "2026-12-03",
       "min_date": "2000-01-01",
-      "rows": 9827
+      "rows": 9834
     },
     "VIXCLS": {
-      "max_date": "2026-11-26",
+      "max_date": "2026-12-03",
       "min_date": "2000-01-03",
-      "rows": 6801
+      "rows": 6806
     }
   },
   "source_errors": {},
-  "weekly_rows_staged": 1404
+  "weekly_rows_staged": 1405
 }

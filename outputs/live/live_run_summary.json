@@ -1,6 +1,6 @@
 {
-  "run_timestamp": "2026-11-28T11:14:22.965380+00:00",
-  "week_end": "2026-11-27",
+  "run_timestamp": "2026-12-06T20:57:34.295064+00:00",
+  "week_end": "2026-12-04",
   "mode": "degraded",
   "execution_state": "degrade",
   "execution_permitted": false,
@@ -10,13 +10,13 @@
   "strict_contracts_satisfied": false,
   "k_hat_t": 0,
   "p_t": [
-    0.915393787805332,
-    0.05512666147260904,
-    0.0025076297586978753,
-    0.02506503446788423,
-    0.001906886495476821
+    0.8114946071288587,
+    0.15478793801133953,
+    0.0036967811952011167,
+    0.025744369474089975,
+    0.00427630419051077
   ],
-  "s_t": 6.177391499216104e-07,
+  "s_t": 1.1712877426418991e-26,
   "h_t": null,
   "rho_t": null,
   "backfill_mode": "strict_recovery",
@@ -29,18 +29,18 @@
   "I_t": {
     "A_t": {
       "H_components": [
-        -0.5626729548215,
-        -0.7908752150165219,
-        -0.4926098272555114
+        -0.7682172853412178,
+        -0.748961142141882,
+        -0.3059166570134213
       ],
       "I_components": [
-        -0.36471604881439335,
-        -0.3085937003587918,
-        -0.2874115531107014
+        -0.622564318400499,
+        0.011898670003801648,
+        0.03999796515877146
       ],
       "stress_components": [
-        0.6710982159996546,
-        -1.0329098323211094
+        0.4837135906895802,
+        0.8375434625872228
       ],
       "micro_components": [
         NaN,
@@ -60,10 +60,10 @@
       "c_drift": 0
     },
     "D_t": {
-      "d_state": -0.12038031771818998,
-      "d_stress": 14.29719893835887,
+      "d_state": -0.03543888114558151,
+      "d_stress": 59.7091086395532,
       "d_frag": NaN,
-      "d_abs": 0.12038031771818998
+      "d_abs": 0.03543888114558151
     },
     "H_t": {
       "h_macro": 1,
@@ -73,26 +73,26 @@
     }
   },
   "interpretability": {
-    "L": -1.4066823870537501,
-    "T": -2.259643471475777,
-    "P": -1.9704393090220456,
-    "E": -1.0329098323211094,
-    "H": -1.8461579970935333,
-    "I": -0.9607213022838865,
-    "d": 0.6372230383740657,
-    "a": 0.7049733936252434,
-    "g_raw": 0.6710982159996546,
-    "g_stress": -14.29719893835887,
-    "s": 6.177391499216104e-07,
-    "drift_probe_raw": -0.12038031771818998,
+    "L": -1.9205432133530445,
+    "T": -2.1398889775482344,
+    "P": -1.2236666280536852,
+    "E": 0.8375434625872228,
+    "H": -1.8230950844965212,
+    "I": -0.5706676832379259,
+    "d": 0.5659210269955156,
+    "a": 0.4015061543836448,
+    "g_raw": 0.4837135906895802,
+    "g_stress": -59.7091086395532,
+    "s": 1.1712877426418991e-26,
+    "drift_probe_raw": -0.03543888114558151,
     "drift_flag": 0,
     "k_hat_t": 0,
     "p_t": [
-      0.915393787805332,
-      0.05512666147260904,
-      0.0025076297586978753,
-      0.02506503446788423,
-      0.001906886495476821
+      0.8114946071288587,
+      0.15478793801133953,
+      0.0036967811952011167,
+      0.025744369474089975,
+      0.00427630419051077
     ],
     "h_t": null,
     "rho_t": null
@@ -105,42 +105,42 @@
   "freshness": [
     {
       "source_label": "fred_macro",
-      "last_observation_date": "2026-11-27",
+      "last_observation_date": "2026-12-04",
       "fresh_enough": true,
       "blocking_level": "degrade",
       "reason": null
     },
     {
       "source_label": "ai_gpr",
-      "last_observation_date": "2026-11-27",
+      "last_observation_date": "2026-12-04",
       "fresh_enough": true,
       "blocking_level": "degrade",
       "reason": null
     },
     {
       "source_label": "qqq_prices",
-      "last_observation_date": "2026-11-27",
+      "last_observation_date": "2026-12-04",
       "fresh_enough": true,
       "blocking_level": "block",
       "reason": null
     },
     {
       "source_label": "constituents",
-      "last_observation_date": "2026-11-27",
+      "last_observation_date": "2026-12-04",
       "fresh_enough": true,
       "blocking_level": "block",
       "reason": null
     },
     {
       "source_label": "weights",
-      "last_observation_date": "2026-11-27",
+      "last_observation_date": "2026-12-04",
       "fresh_enough": true,
       "blocking_level": "block",
       "reason": null
     },
     {
       "source_label": "pit_prices",
-      "last_observation_date": "2026-11-27",
+      "last_observation_date": "2026-12-04",
       "fresh_enough": true,
       "blocking_level": "block",
       "reason": null

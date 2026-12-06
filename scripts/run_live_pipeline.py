@@ -19,12 +19,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from qqq_cycle.backtest.real_replay import REQUIRED_STATE_COLUMNS
 
 from qqq_cycle.live.controlled_backfill_contracts import (
     LiveContractResolution,
@@ -49,7 +52,24 @@ def _last_friday() -> str:
     return last_fri.strftime("%Y-%m-%d")
 
 
-def _load_macro_row(week_end: str) -> pd.Series:
+def _validate_macro_row(row: pd.Series, week_end: str) -> None:
+    """Verify all required state-layer macro inputs are present and finite."""
+    missing_or_nan: list[str] = []
+    for col in REQUIRED_STATE_COLUMNS:
+        if col not in row.index:
+            missing_or_nan.append(f"{col}(missing)")
+            continue
+        val = row[col]
+        if pd.isna(val) or not math.isfinite(float(val)):
+            missing_or_nan.append(f"{col}(NaN)")
+    if missing_or_nan:
+        raise ValueError(
+            f"Incomplete macro inputs for week_end {week_end}: {', '.join(missing_or_nan)}. "
+            "Refusing to advance live state (pass --allow-incomplete-macro to override)."
+        )
+
+
+def _load_macro_row(week_end: str, *, allow_incomplete: bool = False) -> pd.Series:
     if not REAL_STAGING_CSV.exists():
         raise FileNotFoundError(
             f"Staging CSV not found: {REAL_STAGING_CSV}\n"
@@ -63,7 +83,10 @@ def _load_macro_row(week_end: str) -> pd.Series:
             f"week_end {week_end} not found in staging CSV. "
             f"Latest available: {available}"
         )
-    return df.loc[ts]
+    row = df.loc[ts]
+    if not allow_incomplete:
+        _validate_macro_row(row, week_end)
+    return row
 
 
 def _controlled_backfill_mode_for_week(week_end: str, phase14_output_dir: Path) -> str | None:
@@ -138,6 +161,11 @@ def main() -> None:
             "micro degraded). Never reads micro stores, so no look-ahead."
         ),
     )
+    parser.add_argument(
+        "--allow-incomplete-macro",
+        action="store_true",
+        help="Allow running even if one or more required macro columns are missing/NaN.",
+    )
     args = parser.parse_args()
 
     week_end = args.week_end or _last_friday()
@@ -147,9 +175,9 @@ def main() -> None:
     print(f"=== Live Pipeline Run: {week_end} ===")
 
     try:
-        macro_row = _load_macro_row(week_end)
-    except (FileNotFoundError, KeyError) as exc:
-        print(f"ERROR: {exc}")
+        macro_row = _load_macro_row(week_end, allow_incomplete=args.allow_incomplete_macro)
+    except (FileNotFoundError, KeyError, ValueError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
         sys.exit(1)
 
     controlled_result = load_controlled_backfill_result(

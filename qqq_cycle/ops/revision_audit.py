@@ -144,10 +144,10 @@ def build_revision_detail(history_frame: pd.DataFrame) -> pd.DataFrame:
         delta_rho = _delta(first["rho_t"], latest["rho_t"])
         delta_p_max = _max_abs_list_delta(first["p_t"], latest["p_t"])
 
-        mode_changed = first["mode"] != latest["mode"]
-        k_hat_changed = first["k_hat_t"] != latest["k_hat_t"]
+        mode_changed = _scalar_changed(first["mode"], latest["mode"])
+        k_hat_changed = _scalar_changed(first["k_hat_t"], latest["k_hat_t"])
         p_t_changed = not _lists_close(first["p_t"], latest["p_t"])
-        drift_flag_changed = first["drift_flag"] != latest["drift_flag"]
+        drift_flag_changed = _scalar_changed(first["drift_flag"], latest["drift_flag"])
 
         reasons = _revision_reasons(
             mode_changed=mode_changed,
@@ -225,8 +225,26 @@ def build_revision_summary(detail_frame: pd.DataFrame) -> pd.DataFrame:
                 "weeks_total": int(len(detail_frame)),
                 "weeks_with_multiple_runs": int((detail_frame["run_count"] > 1).sum()),
                 "material_revision_weeks": int(detail_frame["material_revision"].sum()),
-                "mode_changed_weeks": int((detail_frame["initial_mode"] != detail_frame["latest_mode"]).sum()),
-                "k_hat_changed_weeks": int((detail_frame["initial_k_hat"] != detail_frame["latest_k_hat"]).sum()),
+                "mode_changed_weeks": int(
+                    sum(
+                        _scalar_changed(a, b)
+                        for a, b in zip(
+                            detail_frame["initial_mode"],
+                            detail_frame["latest_mode"],
+                            strict=True,
+                        )
+                    )
+                ),
+                "k_hat_changed_weeks": int(
+                    sum(
+                        _scalar_changed(a, b)
+                        for a, b in zip(
+                            detail_frame["initial_k_hat"],
+                            detail_frame["latest_k_hat"],
+                            strict=True,
+                        )
+                    )
+                ),
                 "p_t_changed_weeks": int(detail_frame["p_t_changed"].sum()),
                 "drift_flag_changed_weeks": int(detail_frame["drift_flag_changed"].sum()),
                 "max_abs_delta_s": _series_max_abs(detail_frame["delta_s"]),
@@ -264,8 +282,8 @@ def build_revision_tests(detail_frame: pd.DataFrame) -> dict[str, Any]:
             detail_frame["material_revision"]
             == detail_frame.apply(
                 lambda row: _is_material_revision(
-                    mode_changed=bool(row["initial_mode"] != row["latest_mode"]),
-                    k_hat_changed=bool(row["initial_k_hat"] != row["latest_k_hat"]),
+                    mode_changed=_scalar_changed(row["initial_mode"], row["latest_mode"]),
+                    k_hat_changed=_scalar_changed(row["initial_k_hat"], row["latest_k_hat"]),
                     delta_s=_maybe_float(row["delta_s"]),
                     delta_h=_maybe_float(row["delta_h"]),
                     delta_rho=_maybe_float(row["delta_rho"]),
@@ -374,6 +392,27 @@ def append_controlled_backfill_revision_record(
     with path.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(asdict(record), sort_keys=True) + "\n")
     return path
+
+
+def _is_missing_scalar(value: Any) -> bool:
+    if value is None:
+        return True
+    if isinstance(value, float):
+        return math.isnan(value)
+    if isinstance(value, (list, dict, tuple, set)):
+        return False
+    return bool(pd.isna(value))
+
+
+def _scalar_changed(initial: Any, latest: Any) -> bool:
+    """Return True iff two nullable scalar values differ (missing == missing)."""
+    initial_missing = _is_missing_scalar(initial)
+    latest_missing = _is_missing_scalar(latest)
+    if initial_missing and latest_missing:
+        return False
+    if initial_missing != latest_missing:
+        return True
+    return bool(initial != latest)
 
 
 def _maybe_float(value: Any) -> float | None:

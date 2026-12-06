@@ -47,20 +47,64 @@ def _ts_str(ts: pd.Timestamp | None) -> str:
     return pd.Timestamp(ts).strftime("%Y-%m-%d")
 
 
+REQUIRED_FRED_MACRO_COLUMNS: tuple[str, ...] = (
+    "DFII10",
+    "DGS2",
+    "BAMLH0A0HYM2",
+    "NFCI",
+    "VIXCLS",
+    "USEPUINDXD",
+)
+
+
 def check_macro_freshness(
     macro_df: pd.DataFrame,
     week_end: pd.Timestamp,
 ) -> FreshnessRecord:
-    """Check FRED macro DataFrame (indexed by week-end dates)."""
-    last_obs = macro_df.index.max() if len(macro_df) > 0 else None
-    fresh = _is_fresh(last_obs, week_end)
+    """Check FRED macro DataFrame (indexed by week-end dates) across all required series."""
+    if len(macro_df) == 0:
+        return FreshnessRecord(
+            source_label="fred_macro",
+            last_observation_date="unknown",
+            asof_timestamp="unknown",
+            fresh_enough=False,
+            blocking_level="degrade",
+            reason=f"macro last obs unknown < week_end {_ts_str(week_end)}",
+        )
+
+    missing_cols = [col for col in REQUIRED_FRED_MACRO_COLUMNS if col not in macro_df.columns]
+    if missing_cols:
+        return FreshnessRecord(
+            source_label="fred_macro",
+            last_observation_date="unknown",
+            asof_timestamp="unknown",
+            fresh_enough=False,
+            blocking_level="degrade",
+            reason=f"missing FRED macro columns: {', '.join(missing_cols)}",
+        )
+
+    per_col_last: list[pd.Timestamp | None] = []
+    stale_details: list[str] = []
+    for col in REQUIRED_FRED_MACRO_COLUMNS:
+        valid = macro_df[col].dropna()
+        col_last = valid.index.max() if len(valid) > 0 else None
+        per_col_last.append(col_last)
+        if not _is_fresh(col_last, week_end):
+            stale_details.append(f"{col} last obs {_ts_str(col_last)} < week_end {_ts_str(week_end)}")
+
+    if any(ts is None for ts in per_col_last):
+        effective_last = None
+    else:
+        effective_last = min(pd.Timestamp(ts) for ts in per_col_last if ts is not None)
+
+    fresh = len(stale_details) == 0 and _is_fresh(effective_last, week_end)
     return FreshnessRecord(
         source_label="fred_macro",
-        last_observation_date=_ts_str(last_obs),
-        asof_timestamp=_ts_str(last_obs),
+        last_observation_date=_ts_str(effective_last),
+        asof_timestamp=_ts_str(effective_last),
         fresh_enough=fresh,
         blocking_level="degrade",
-        reason=None if fresh else f"macro last obs {_ts_str(last_obs)} < week_end {_ts_str(week_end)}",
+        reason=None if fresh else "; ".join(stale_details),
     )
 
 

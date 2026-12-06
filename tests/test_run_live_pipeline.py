@@ -43,3 +43,38 @@ def test_print_result_handles_none_metrics(capsys) -> None:
     assert "s_t=n/a" in output
     assert "h_t=n/a" in output
     assert "rho_t=n/a" in output
+
+
+def test_load_macro_row_rejects_missing_or_nan_vixcls_by_default(tmp_path, monkeypatch) -> None:
+    import numpy as np
+    import pandas as pd
+    import pytest
+    import scripts.run_live_pipeline as live_script
+
+    staging = tmp_path / "weekly_inputs.csv"
+    df = pd.DataFrame(
+        {
+            "DFII10": [2.95],
+            "DGS2": [4.86],
+            "BAMLH0A0HYM2": [3.48],
+            "NFCI": [-0.407],
+            "VIXCLS": [np.nan],
+            "USEPUINDXD": [162.43],
+            "AI_GPR": [136.52],
+            "QQQ": [654.41],
+        },
+        index=pd.DatetimeIndex(["2026-12-04"]),
+    )
+    df.to_csv(staging, index_label="week_end")
+    monkeypatch.setattr(live_script, "REAL_STAGING_CSV", staging)
+
+    with pytest.raises(ValueError, match="VIXCLS"):
+        live_script._load_macro_row("2026-12-04")
+
+    row = live_script._load_macro_row("2026-12-04", allow_incomplete=True)
+    assert float(row["QQQ"]) == 654.41
+
+    # Also test completely missing column
+    df.drop(columns=["VIXCLS"]).to_csv(staging, index_label="week_end")
+    with pytest.raises(ValueError, match=r"VIXCLS\(missing\)"):
+        live_script._load_macro_row("2026-12-04")

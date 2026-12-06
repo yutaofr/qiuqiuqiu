@@ -102,3 +102,20 @@ def test_strict_eligible_remains_false_when_evidence_after_sla_cutoff() -> None:
 
     assert evaluated.strict_eligible is False
     assert evaluated.strict_eligibility_reason == "evidence_after_sla_cutoff"
+
+
+def test_weightless_invesco_json_is_rejected_as_incomplete() -> None:
+    raw = (
+        '{"cusip":"QQQ","effectiveDate":"2026-11-29","holdings":['
+        '{"ticker":"AAPL","issuerName":"Apple Inc","units":114998622,"cusip":"037833100"}'
+        "]}"
+    ).encode("utf-8")
+
+    classification = classify_payload(
+        raw,
+        "text/plain;charset=UTF-8",
+        "https://dng-api.invesco.com/cache/v1/accounts/en_US/shareclasses/QQQ/holdings/fund?idType=ticker&interval=monthly&productType=ETF",
+    )
+
+    assert classification.capture_success is False
+    assert classification.capture_reason == "official_source_incomplete"

@@ -80,7 +80,7 @@ def main() -> None:
         )
         write_normalized_holdings(output_path, normalized)
     except (InvescoHoldingsParseError, NamespaceNormalizationError, FileNotFoundError) as exc:
-        print(f"ERROR: {exc}")
+        print(f"ERROR: {exc}", file=sys.stderr)
         raise SystemExit(1) from exc
 
     print(f"normalized={output_path}")
